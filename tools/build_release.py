@@ -31,7 +31,10 @@ def build(output):
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            bundle.writestr(info, path.read_bytes())
+            content = path.read_bytes()
+            if path.suffix.lower() == ".bat":
+                content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            bundle.writestr(info, content)
     with zipfile.ZipFile(archive) as bundle:
         if bundle.testzip() is not None:
             raise RuntimeError("Release ZIP integrity check failed")
