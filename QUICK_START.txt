@@ -1,0 +1,48 @@
+RAD DAD CLIP BOT 0.6 — START HERE
+
+Open START_HERE.html for the illustrated setup and Stream Deck instructions.
+
+1. Extract the entire ZIP into a writable folder. Run from the extracted folder.
+2. In OBS Settings > Output, enable Replay Buffer and set its time to 30 seconds.
+3. In Aitum Vertical > Backtrack, enable it, set duration to 30 seconds and pick a folder.
+   Restart both buffers after changing their durations.
+4. OBS Tools > WebSocket Server Settings: enable server + authentication. Default port 4455.
+5. Run SETUP_AND_START.bat once. Keep the window open while setup downloads packages/model.
+   Keep your newer Python. Setup will select/add compatible 64-bit Python 3.12 when possible.
+6. Enter the OBS password, select your Focusrite/Solo microphone, and enter Aitum dimensions.
+7. Connect, wait 30 seconds, then say: Computer, clip that
+8. Confirm SAVED HORIZONTAL and SAVED VERTICAL and play both files.
+
+STREAM DECK: one System > Hotkey action for each button.
+POTG / BEST PLAY: Ctrl + Alt + F11. Press at title, wait 25 seconds, save both buffers.
+VICTORY ROYALE: Ctrl + Alt + F9. Save both immediately.
+CLIP / MULTIKILL / KILLSTREAK: Ctrl + Alt + F10. Save both immediately.
+Icons: assets/streamdeck/potg.png, victory.png and clip30.png
+The bot supplies the delay. Keep it connected on the same Windows PC as OBS/Stream Deck.
+
+CHANGE HOTKEYS IN THE BOT:
+Capture... > press the combination > release it > Use shortcut > Apply hotkeys.
+Or type the combination into its field and Apply hotkeys. Look for Ready on each row.
+Esc cancels capture. Reset to defaults fills the original shortcuts; Apply to save.
+Set each Stream Deck System > Hotkey to the same combination shown in the bot.
+The default shortcuts remain unchanged. Settings persist across launches.
+F12, Windows-key combinations and duplicate shortcuts are not supported.
+
+CHANGING CLIP LENGTH:
+Set both OBS Replay Buffer and Aitum Backtrack to the desired duration.
+Restart both buffers, reconnect the bot and let them fill. Longer buffers work in 0.6.
+POTG still waits 25 seconds; a larger buffer adds more footage before the button press.
+
+UPGRADE:
+Close the old bot. Replace application files in your existing bot folder.
+Keep data, models and .bot_runtime. Then run START.bat.
+
+POTG is five seconds longer than before: 25-second wait, 30-second total clip.
+It is a timer, not replay-end detection. Test the full replay and ending.
+A long replay plus five seconds of reaction may not fit a 30-second buffer.
+
+Later launches: START.bat
+Setup check: CHECK_SETUP.bat
+Automatic screen banners: teach each one with Capture picture & teach trigger.
+Multikill/victory delay 0. Best Play/POTG start at delay 25.
+No pre-trained game banners or Fortnite multikill counter are included.
