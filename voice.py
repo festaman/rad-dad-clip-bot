@@ -20,7 +20,7 @@ class Voice(threading.Thread):
             import sounddevice as sd
             from vosk import KaldiRecognizer, Model, SetLogLevel
             if not (self.model_path / "am").is_dir():
-                raise ValueError("Voice model is missing. Run SETUP_AND_START.bat once with internet access.")
+                raise ValueError("Voice model is not ready. Wait for its download or reopen the bot with internet access.")
             SetLogLevel(-1)
             self.log("Loading local voice recognition…")
             model = Model(str(self.model_path))

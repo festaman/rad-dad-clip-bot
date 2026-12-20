@@ -5,12 +5,13 @@ import hashlib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 FILES = (
     "app.py", "bootstrap.py", "core.py", "hotkey.py", "hotkey_capture.py", "launch_bot.py", "voice.py",
+    "app_paths.py", "credentials.py", "desktop.py", "updates.py", "START.vbs",
     "requirements.txt", "SETUP_AND_START.bat", "START.bat", "CHECK_SETUP.bat", "START_HERE.html",
     "README.md", "OBS_AND_STREAM_DECK_SETUP.md", "QUICK_START.txt", "VALIDATION.md", "CHANGELOG.md",
-    "LICENSE", "THIRD_PARTY_NOTICES.md",
+    "LICENSE", "THIRD_PARTY_NOTICES.md", "RELEASE_NOTES.md",
 )
 
 
@@ -19,7 +20,7 @@ def build(output):
     paths = [ROOT / name for name in FILES]
     paths += sorted((ROOT / "assets").rglob("*.png"))
     paths += sorted((ROOT / "tests").glob("test_*.py"))
-    paths.append(Path(__file__).resolve())
+    paths += [Path(__file__).resolve(), ROOT / "tools/build_windows.py", ROOT / "tools/test_windows_package.py", ROOT / "installer/RadDadClipBot.iss"]
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(path)

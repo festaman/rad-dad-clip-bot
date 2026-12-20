@@ -5,6 +5,9 @@ import copy
 import json
 import os
 import queue
+import shutil
+import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -12,7 +15,7 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import cv2
 from PIL import Image, ImageTk
@@ -21,14 +24,14 @@ from core import AitumBacktrack, ClipQueue, Detector, Obs, ObsError, Rule, norma
 from hotkey import ACTION_TITLES, DEFAULT_HOTKEYS, Hotkey, normalize_hotkeys
 from hotkey_capture import CaptureWindow
 from voice import Voice
+from app_paths import ROOT, STATE, DATA, MODEL, VERSION, FROZEN, UPDATE_CACHE
+from credentials import PasswordStore
 
-ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data"
-MODEL = ROOT / "models" / "vosk-model-small-en-us-0.15"
 DEFAULTS = {"host": "127.0.0.1", "port": 4455, "source": "", "phrase": "computer clip that",
             "device_name": "", "voice": True, "start_replay": True, "rules": [],
             "vertical": True, "vertical_width": 1080, "vertical_height": 1920, "hotkey": True,
-            "potg_delay": 25, "hotkeys": dict(DEFAULT_HOTKEYS), "settings_version": 6}
+            "potg_delay": 25, "hotkeys": dict(DEFAULT_HOTKEYS), "settings_version": 7,
+            "remember_password": True, "auto_connect": True, "auto_update": True}
 
 
 def migrate_settings(saved, warnings=None):
@@ -57,7 +60,7 @@ def migrate_settings(saved, warnings=None):
         config["hotkeys"] = dict(DEFAULT_HOTKEYS)
         if warnings is not None:
             warnings.append("Invalid saved hotkeys were reset to the three default shortcuts.")
-    config["settings_version"] = 6
+    config["settings_version"] = 7
     return config
 
 
@@ -411,10 +414,10 @@ class TeachWindow(tk.Toplevel):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Rad Dad Clip Bot 0.6")
+        self.title(f"Rad Dad Clip Bot {VERSION}")
         self.geometry("1000x960")
         self.minsize(820, 620)
-        DATA.mkdir(exist_ok=True)
+        DATA.mkdir(parents=True, exist_ok=True)
         (DATA / "templates").mkdir(exist_ok=True)
         self.config = copy.deepcopy(DEFAULTS)
         settings_warnings = []
@@ -434,14 +437,31 @@ class App(tk.Tk):
         self.events = queue.Queue()
         self.engine = None
         self.connected = False
+        self.closing = False
+        self.auto_retry = self.config["auto_connect"] and (DATA / "settings.json").exists()
+        self.retry_at = 0
+        self.retry_delay = 10
+        self.password_store = PasswordStore(DATA / "credentials")
+        self.pending_update = None
+        self.update_busy = False
+        self.update_cancel = threading.Event()
+        self.model_busy = False
         self.capture_window = None
         self.microphones = {"Default input": None}
         self.build_ui()
+        self.load_password()
+        self.password_endpoint = (self.host.get(), self.port.get())
+        self.host.trace_add("write", self.endpoint_changed)
+        self.port.trace_add("write", self.endpoint_changed)
         for warning in settings_warnings:
             self.log(warning)
         self.refresh_microphones()
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.after(100, self.poll)
+        self.after(1000, self.auto_connect_tick)
+        self.after(1500, self.prepare_voice_model)
+        if FROZEN and self.config["auto_update"]:
+            self.after(3000, self.check_updates)
 
     def build_ui(self):
         # A scrollable form keeps the extra hotkey fields usable on 1080p/laptop screens.
@@ -464,7 +484,7 @@ class App(tk.Tk):
         self.port = tk.StringVar(value=str(self.config["port"]))
         self.password = tk.StringVar()
         for column, (label, variable, width) in enumerate([
-            ("Host", self.host, 19), ("Port", self.port, 7), ("WebSocket password (not saved)", self.password, 28)]):
+            ("Host", self.host, 19), ("Port", self.port, 7), ("OBS WebSocket password", self.password, 28)]):
             ttk.Label(connection, text=label).grid(row=0, column=column, padx=5, sticky="w")
             ttk.Entry(connection, textvariable=variable, width=width,
                       show="•" if variable is self.password else "").grid(row=1, column=column, padx=5, sticky="w")
@@ -492,6 +512,21 @@ class App(tk.Tk):
         self.potg_delay = tk.StringVar(value=str(self.config["potg_delay"]))
         ttk.Entry(delay_settings, textvariable=self.potg_delay, width=6).pack(side="left", padx=8)
         ttk.Label(delay_settings, text="seconds — press at the Best Play / POTG title (25s default)").pack(side="left")
+        self.remember_password = tk.BooleanVar(value=self.config["remember_password"])
+        self.auto_connect = tk.BooleanVar(value=self.config["auto_connect"])
+        self.auto_update = tk.BooleanVar(value=self.config["auto_update"])
+        ttk.Checkbutton(connection, text="Remember password (encrypted for this Windows account)",
+                        variable=self.remember_password).grid(row=5, column=0, columnspan=5, sticky="w", pady=(8, 0))
+        ttk.Checkbutton(connection, text="Automatically connect when opened; retry if OBS is not ready",
+                        variable=self.auto_connect).grid(row=6, column=0, columnspan=5, sticky="w")
+        ttk.Checkbutton(connection, text="Download updates automatically; install after I close the bot",
+                        variable=self.auto_update).grid(row=7, column=0, columnspan=5, sticky="w")
+        maintenance = ttk.Frame(connection)
+        maintenance.grid(row=8, column=0, columnspan=5, sticky="w", pady=(6, 0))
+        ttk.Button(maintenance, text="Save connection", command=self.save_settings).pack(side="left")
+        ttk.Button(maintenance, text="Forget password", command=self.forget_password).pack(side="left", padx=6)
+        ttk.Button(maintenance, text="Check for updates", command=self.check_updates).pack(side="left")
+        ttk.Button(maintenance, text="Import old settings…", command=self.import_settings).pack(side="left", padx=6)
         shortcuts = ttk.LabelFrame(outer, text="Stream Deck / keyboard hotkeys", padding=10)
         shortcuts.pack(fill="x", pady=(10, 0))
         self.hotkey_enabled = tk.BooleanVar(value=self.config["hotkey"])
@@ -671,9 +706,16 @@ class App(tk.Tk):
                              voice=self.voice_enabled.get(), device_name=self.device.get(),
                              start_replay=self.start_replay.get(), vertical=self.vertical_enabled.get(),
                              vertical_width=width, vertical_height=height, hotkey=self.hotkey_enabled.get(),
-                             hotkeys=bindings, potg_delay=delay)
+                             hotkeys=bindings, potg_delay=delay,
+                             remember_password=self.remember_password.get(), auto_connect=self.auto_connect.get(),
+                             auto_update=self.auto_update.get())
+            if candidate["remember_password"]:
+                self.password_store.write(host, port, self.password.get())
+            else:
+                self.password_store.forget(host, port)
             save_json(DATA / "settings.json", candidate)
             self.config = candidate
+            self.auto_retry = candidate["auto_connect"]
             self.send_hotkeys(bindings)
             self.log("Settings saved. Hotkeys apply while connected. Reconnect for connection, POTG delay or voice changes.")
             return True
@@ -686,6 +728,7 @@ class App(tk.Tk):
             return
         if not self.save_settings():
             return
+        self.auto_retry = self.auto_connect.get()
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
         self.status.set("Connecting…")
@@ -694,10 +737,129 @@ class App(tk.Tk):
         self.engine.start()
 
     def stop_bot(self):
+        self.auto_retry = False
         if self.engine:
             self.engine.stop_event.set()
         self.status.set("Disconnecting…")
         self.connected = False
+
+    def endpoint_changed(self, *_):
+        endpoint = (self.host.get(), self.port.get())
+        if endpoint != self.password_endpoint:
+            self.password_endpoint = endpoint
+            self.password.set("")
+            self.load_password()
+
+    def load_password(self):
+        if not self.config["remember_password"]:
+            return
+        try:
+            saved = self.password_store.read(self.host.get(), self.port.get())
+            if saved is not None:
+                self.password.set(saved)
+        except (OSError, ValueError):
+            self.log("Saved OBS password could not be read. Enter it again and Save connection.")
+
+    def forget_password(self):
+        try:
+            self.password_store.forget(self.host.get(), self.port.get())
+            self.password.set("")
+            self.remember_password.set(False)
+            self.auto_connect.set(False)
+            self.auto_retry = False
+            self.save_settings()
+            self.log("Saved password removed for this OBS server. The active connection is unchanged.")
+        except (OSError, ValueError) as error:
+            messagebox.showerror("Forget password", str(error), parent=self)
+
+    def auto_connect_tick(self):
+        if self.closing:
+            return
+        if (self.auto_retry and self.auto_connect.get() and not (self.engine and self.engine.is_alive())
+                and time.monotonic() >= self.retry_at):
+            self.log("Automatically connecting to OBS…")
+            self.start_bot()
+            self.retry_at = time.monotonic() + self.retry_delay
+            self.retry_delay = min(60, self.retry_delay * 2)
+        self.after(2000, self.auto_connect_tick)
+
+    def prepare_voice_model(self):
+        if self.closing or self.model_busy or not self.voice_enabled.get() or (MODEL / "am").is_dir():
+            return
+        self.model_busy = True
+        def work():
+            try:
+                from bootstrap import ensure_model
+                ensure_model(STATE, lambda text: self.events.put(("log", text)))
+                self.events.put(("model_ready", None))
+            except Exception:
+                self.events.put(("log", "Voice model download failed. Check your connection and reopen the bot to retry. Manual clips still work."))
+            finally:
+                self.model_busy = False
+        threading.Thread(target=work, daemon=True).start()
+
+    def check_updates(self):
+        if not FROZEN:
+            self.log("Automatic updates are available in the Windows installer edition.")
+            return
+        if self.update_busy or self.closing:
+            return
+        self.update_busy = True
+        self.log("Checking GitHub for updates…")
+        def work():
+            try:
+                from updates import check, download
+                available = check(VERSION)
+                if available:
+                    self.events.put(("log", f"Downloading version {available['version']} in the background…"))
+                    path = download(available, UPDATE_CACHE, self.update_cancel.is_set)
+                    self.events.put(("update_ready", str(path)))
+                else:
+                    self.events.put(("log", "You have the latest available installer version."))
+            except Exception:
+                self.events.put(("log", "Update check/download could not finish. Your installed bot is still available. Try Check for updates later."))
+            finally:
+                self.update_busy = False
+        threading.Thread(target=work, daemon=True).start()
+
+    def import_settings(self):
+        if self.engine and self.engine.is_alive():
+            messagebox.showinfo("Import settings", "Disconnect the bot before importing.", parent=self)
+            return
+        chosen = filedialog.askopenfilename(title="Choose data/settings.json from your old bot folder",
+                                           filetypes=[("Bot settings", "*.json")], parent=self)
+        if not chosen:
+            return
+        try:
+            source = Path(chosen).resolve()
+            config = migrate_settings(json.loads(source.read_text(encoding="utf-8")))
+            images = []
+            imported = "import-" + uuid.uuid4().hex
+            for index, rule in enumerate(config["rules"]):
+                Rule(**rule).validate()
+                relative = Path(rule["template"])
+                image = (source.parent / relative).resolve()
+                if relative.is_absolute() or not image.is_relative_to(source.parent) or image.suffix.lower() != ".png":
+                    raise ValueError("A trigger has an invalid template path.")
+                relative = Path("templates") / imported / f"{index}.png"
+                rule["template"] = relative.as_posix()
+                images.append((image, DATA / relative))
+                if not image.is_file():
+                    raise ValueError("A trigger image is missing from the old data folder.")
+            if not messagebox.askyesno("Import settings", "Import connection settings, hotkeys and taught triggers? Current settings will be backed up. Reopen the bot afterward.", parent=self):
+                return
+            current = DATA / "settings.json"
+            if current.exists():
+                shutil.copy2(current, DATA / f"settings-before-import-{time.time_ns()}.json")
+            for source_image, destination in images:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if source_image != destination.resolve():
+                    shutil.copy2(source_image, destination)
+            save_json(current, config)
+            self.auto_retry = False
+            messagebox.showinfo("Imported", "Settings imported. Close and reopen the bot, then enter the OBS password once and click Save connection.", parent=self)
+        except Exception as error:
+            messagebox.showerror("Import failed", str(error), parent=self)
 
     def snapshot(self):
         if self.engine and self.engine.is_alive():
@@ -771,6 +933,8 @@ class App(tk.Tk):
                 self.source_combo["values"] = [""] + value
             elif kind == "connected":
                 self.connected = bool(value)
+                if value:
+                    self.retry_delay = 10
                 self.status.set("Running — voice and screen status appear in the log" if value else "Disconnected")
                 self.start_button.configure(state="disabled" if value else "normal")
                 self.stop_button.configure(state="normal" if value else "disabled")
@@ -793,6 +957,16 @@ class App(tk.Tk):
             elif kind == "vertical_saved":
                 self.status.set(f"Vertical {value} saved — check Aitum Backtrack folder")
                 self.bell()
+            elif kind == "update_ready":
+                self.pending_update = value
+                self.log("Update ready. It will install when you close the bot, then reopen automatically.")
+            elif kind == "model_ready":
+                self.log("Voice model is ready.")
+                if self.engine and self.engine.is_alive() and self.connected and self.engine.config["voice"]:
+                    if not self.engine.voice or not self.engine.voice.is_alive():
+                        self.engine.voice = Voice(self.engine.microphone, self.engine.config["phrase"], MODEL,
+                            lambda: self.engine.commands.put(("clip", "Voice command")), self.engine.log)
+                        self.engine.voice.start()
         self.after(100, self.poll)
 
     def close(self):
@@ -805,6 +979,21 @@ class App(tk.Tk):
             return
         if self.engine:
             self.engine.stop_event.set()
+        self.closing = True
+        self.auto_retry = False
+        self.update_cancel.set()
+        self.finish_close()
+
+    def finish_close(self):
+        if self.engine and self.engine.is_alive():
+            self.after(100, self.finish_close)
+            return
+        if self.pending_update and FROZEN and self.auto_update.get():
+            try:
+                subprocess.Popen([sys.executable, "--apply-update", str(os.getpid()), self.pending_update],
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError:
+                messagebox.showwarning("Update postponed", "Could not start the update. It will be offered next time.", parent=self)
         self.destroy()
 
 

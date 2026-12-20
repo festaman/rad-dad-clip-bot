@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from app_paths import VERSION
 import json
 import os
 import shutil
@@ -136,7 +137,7 @@ def run(mode, root=ROOT):
             return 1
         print("OK: local English voice model is available.", flush=True)
         return 0
-    print("Opening Rad Dad Clip Bot 0.6...", flush=True)
+    print(f"Opening Rad Dad Clip Bot {VERSION}...", flush=True)
     subprocess.run([executable, str(root / "app.py")], check=True, cwd=root)
     return 0
 

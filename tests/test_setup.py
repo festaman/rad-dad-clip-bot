@@ -40,7 +40,7 @@ class SettingsUpgrade(unittest.TestCase):
     def test_existing_settings_gain_the_same_three_default_hotkeys(self):
         old = {"settings_version": 5, "host": "192.168.1.20", "potg_delay": 17}
         result = migrate_settings(old)
-        self.assertEqual(result["settings_version"], 6)
+        self.assertEqual(result["settings_version"], 7)
         self.assertEqual(result["hotkeys"], DEFAULT_HOTKEYS)
         self.assertEqual(result["host"], old["host"])
         self.assertEqual(result["potg_delay"], 17)

@@ -1,3 +1,12 @@
+WINDOWS INSTALLER (recommended)
+Run RadDadClipBot-Setup-0.7.0.exe once. Use the desktop or Start menu shortcut.
+Enter the OBS password once and click Save connection. Remember password,
+auto-connect and automatic updates are enabled by default. Password storage
+uses Windows encryption for your account. Updates apply after closing the bot.
+For an old ZIP install, Import old settings, choose data/settings.json, reopen.
+First-run speech-model download is automatic; manual clips work during download.
+
+SOURCE ZIP ALTERNATIVE / OBS SETUP
 RAD DAD CLIP BOT 0.6 — START HERE
 
 Open START_HERE.html for the illustrated setup and Stream Deck instructions.

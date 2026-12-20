@@ -1,3 +1,14 @@
+# Version 0.7.0
+
+- Added a bundled Windows EXE with no console and a per-user installer, Start menu/desktop shortcuts, optional sign-in startup and an uninstaller.
+- Kept settings, taught templates, model and update cache outside installed program files.
+- Added remembered OBS passwords encrypted with Windows DPAPI, scoped to the OBS host/port, and a Forget password control.
+- Added auto-connect/retry with backoff; Disconnect pauses retries.
+- Added automatic GitHub installer downloads with checksum validation, applied only after closing and stopping the worker.
+- Added background first-run speech-model setup and import of old ZIP settings/templates.
+- Preserved existing Stream Deck hotkeys and clipping behavior. Added console-free START.vbs for source users.
+- Added Windows/Linux regression tests plus actual packaged EXE/installer/upgrade smoke checks in CI.
+
 # Version 0.6
 
 - Added a hotkey field and Capture popup for each of Clip, Play of the Game and Victory Royale.

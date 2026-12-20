@@ -4,31 +4,43 @@
 
 **Local highlight clipping for OBS Studio, Aitum Vertical, voice commands and Stream Deck.**
 
-[Download v0.6.0 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.6.0) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
+[Download v0.7.0 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.0) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
 
-**Preview status:** 85 automated checks passed with simulated OBS/Windows interfaces. Physical Windows hotkey capture, microphone input, OBS/Aitum and Stream Deck behavior still require a live test on your setup. Start with a test clip before streaming.
+**Preview status:** Automated regression checks include settings migration, Windows password encryption, update integrity and reconnection. Physical Windows hotkey capture, microphone input, OBS/Aitum and Stream Deck behavior still require a live test on your setup. Start with a test clip before streaming.
+
+## Install on Windows
+
+1. Open [the v0.7.0 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.0) and download **RadDadClipBot-Setup-0.7.0.exe**.
+2. Run the installer. Open **Rad Dad Clip Bot** from your desktop or Start menu. No Command Prompt or separate Python install is needed.
+3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save connection**.
+4. Configure OBS Replay Buffer and Aitum Backtrack as described below. The bot retries automatically if OBS is not ready yet. Disconnect pauses reconnecting until you connect again or reopen the app.
+
+The installer uses `%LOCALAPPDATA%\Programs\RadDadClipBot`. Settings, templates, encrypted passwords, models and downloads are separate in `%LOCALAPPDATA%\RadDadClipBot`. Uninstall removes the app and shortcuts; it keeps your personal settings and model.
+
+Passwords are encrypted by Windows DPAPI for the current Windows account and scoped to the OBS host/port. They are never written to settings JSON. **Forget password** removes the current server's saved password. An empty password is supported for servers that do not require authentication.
+
+**Automatic updates:** when enabled, the installed app checks official GitHub releases on startup and downloads a newer installer in the background. It verifies the release asset's SHA-256 digest, waits for you to close the app and for its worker to stop, installs, and reopens. Updates never close the bot during clipping. Offline/check failures do not prevent clipping. **Check for updates** retries manually. Preview installations also accept newer numbered preview releases.
+
+**First launch:** the local English voice model downloads in the background (about 40 MB). Manual clipping works during download. Later voice recognition is local.
+
+**Moving from the old ZIP:** click **Import old settings…**, choose `data/settings.json` inside your old bot folder, and reopen the new app. Existing hotkeys, templates, microphone selection and POTG timing are imported. Enter and save the OBS password once.
 
 ## Requirements
 
-- A Windows PC with OBS Studio's WebSocket v5 server enabled.
-- Standard 64-bit Python 3.12. The included launcher can use Python install manager to add it alongside a newer Python.
-- Aitum Vertical with Backtrack enabled for vertical clips. Horizontal-only clipping also works.
-- A microphone for voice commands; an Elgato Stream Deck is optional.
-- Internet access for first setup to download dependencies and the local English speech model.
+- Windows 10/11 x64 with OBS Studio WebSocket v5 enabled.
+- Aitum Vertical with Backtrack enabled for vertical clips; horizontal-only also works.
+- A microphone for voice commands; Stream Deck is optional.
+- Internet for the initial speech-model download and optional updates.
 
-## Download and install
+## Source ZIP alternative
 
-1. Open the release link above and download **Rad_Dad_Clip_Bot_v0.6.0.zip** from Assets.
-2. Extract the entire ZIP into a writable folder, then run **SETUP_AND_START.bat**.
-3. Follow the steps below or open **START_HERE.html** from the extracted folder.
-
-The download is Python source with Windows launchers, not a precompiled EXE. Speech recognition and banner matching run locally.
+Developers can use **Rad_Dad_Clip_Bot_v0.7.0.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
 
 A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that** or use a Stream Deck button to save both replay buffers. Start with 30 seconds; longer configured buffers are also supported.
 
 **Open START_HERE.html for the illustrated setup guide.** It includes the exact OBS settings, Aitum settings, button shortcuts and a first-test checklist.
 
-## Start here
+## OBS and source setup
 
 1. Extract the complete folder into a writable folder such as Documents/RadDadClipBot.
 2. Set OBS Replay Buffer and Aitum Backtrack to **30 seconds** each for the first test, and choose their save folders. To change clip length, change both durations, restart both buffers, and reconnect. Let the new duration fill before testing.
@@ -38,7 +50,7 @@ A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that
 6. Connect. Look for VERTICAL READY and three HOTKEY READY messages. Let the buffers fill for 30 seconds, then test a clip.
 7. Later, launch with **START.bat**. **CHECK_SETUP.bat** checks the private Python, packages and voice model.
 
-First setup downloads packages and an approximately 40 MB English speech model. Normal operation is local. The OBS password stays in memory rather than in settings.
+First setup downloads packages and an approximately 40 MB English speech model. Normal operation is local. The OBS password can be remembered using Windows encryption; it is never written to settings JSON.
 
 ## Stream Deck buttons
 
@@ -96,15 +108,11 @@ The bot leaves both buffers running when disconnected. Allow the configured dura
 
 ## Upgrading
 
-Close the old bot before updating. Extract the ZIP, then copy its application contents into your existing bot folder, replacing application files. Keep your **data**, **models** and **.bot_runtime** folders. Start with **START.bat**; run **SETUP_AND_START.bat** if setup is needed. Dependencies have not changed in 0.6.
-
-Existing settings, taught templates, microphone selection and POTG timing are preserved. Version 0.6 adds the same default hotkeys if no mapping was saved. Custom hotkeys persist across future launches.
-
-The former default POTG delay of 20 seconds becomes 25. Saved Best Play/POTG screen rules named accordingly with the old 20-second delay also become 25. Other custom delays are preserved. Set a different value and reconnect if desired.
+Installed copies update automatically after close when enabled, or run a newer installer over the existing copy. User state stays in its separate folder. For source ZIP users, close the bot, replace application files and keep `data`, `models` and `.bot_runtime`. The hotkey defaults and dependencies are unchanged in 0.7.
 
 ## Validation and limits
 
-85 automated checks passed on the build host, including a real localhost OBS WebSocket simulator, dual-output confirmation handling, simulated Windows hotkey registration/capture, live mapping updates, settings persistence and real private-environment creation. Physical Windows/OBS/Aitum/microphone/Stream Deck verification remains required. See VALIDATION.md.
+Automated regression coverage includes a real localhost OBS WebSocket simulator, dual-output confirmation handling, simulated Windows hotkey registration/capture, live mapping updates, settings persistence and real private-environment creation. Physical Windows/OBS/Aitum/microphone/Stream Deck verification remains required. See VALIDATION.md.
 
 The Linux build host lacks native PortAudio, so its actual audio import/recording could not be validated there. The Windows sounddevice distribution supplies PortAudio; actual microphone input selection and voice recognition still need a live test.
 
