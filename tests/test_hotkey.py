@@ -55,7 +55,8 @@ class GlobalHotkey(unittest.TestCase):
         listener = Hotkey(trigger, logs.append, api)
         listener.run()
         self.assertEqual(calls, ["clip"])
-        self.assertEqual(api.registered, [(None, key, MODIFIERS, value[1]) for key, value in BINDINGS.items()])
+        self.assertEqual(api.registered, [(None, HOTKEY_ID, 0x4003, 0x79), (None, HOTKEY_ID+1, 0x4003, 0x7A),
+                                          (None, HOTKEY_ID+2, 0x4003, 0x78), (None, HOTKEY_ID+3, 0x4000, 0x7C)])
         self.assertTrue(MODIFIERS & 0x4000)
         self.assertEqual(api.unregistered, [(None, key) for key in BINDINGS])
         self.assertTrue(any("HOTKEY READY" in text for text in logs))
@@ -106,18 +107,18 @@ class GlobalHotkey(unittest.TestCase):
         self.assertEqual(api.unregistered, [(None, key) for key in BINDINGS])
         self.assertTrue(any("test callback failure" in text for text in logs))
 
-    def test_three_buttons_dispatch_distinct_actions(self):
+    def test_four_buttons_dispatch_distinct_actions(self):
         calls = []
         api = FakeUser32(messages=[(WM_HOTKEY, key) for key in BINDINGS])
         listener = None
         def trigger(action):
             calls.append(action)
-            if len(calls) == 3:
+            if len(calls) == 4:
                 listener.stop()
         listener = Hotkey(trigger, lambda text: None, api)
         listener.run()
-        self.assertEqual(calls, ["clip", "potg", "victory"])
-        self.assertEqual(len(api.unregistered), 3)
+        self.assertEqual(calls, ["clip", "potg", "victory", "teach"])
+        self.assertEqual(len(api.unregistered), 4)
 
     def test_one_shortcut_conflict_preserves_the_other_buttons(self):
         calls, logs = [], []
@@ -129,7 +130,7 @@ class GlobalHotkey(unittest.TestCase):
         listener = Hotkey(trigger, logs.append, api)
         listener.run()
         self.assertEqual(calls, ["victory"])
-        self.assertEqual(api.unregistered, [(None, HOTKEY_ID), (None, HOTKEY_ID+2)])
+        self.assertEqual(api.unregistered, [(None, HOTKEY_ID), (None, HOTKEY_ID+2), (None, HOTKEY_ID+3)])
         self.assertTrue(any("PLAY OF THE GAME" in text and "HOTKEY OFF" in text for text in logs))
 
     def test_custom_bindings_register_their_own_modifier_masks(self):
@@ -141,7 +142,7 @@ class GlobalHotkey(unittest.TestCase):
             "clip": "Ctrl+Shift+K", "potg": "Alt+F8", "victory": "F14"})
         listener.run()
         self.assertEqual([(m, k) for _, _, m, k in api.registered],
-                         [(0x4006, 0x4B), (0x4001, 0x77), (0x4000, 0x7D)])
+                         [(0x4006, 0x4B), (0x4001, 0x77), (0x4000, 0x7D), (0x4000, 0x7C)])
 
     def test_pause_capture_apply_resume_keeps_registration_on_its_owner_thread(self):
         api = FakeUser32()
@@ -149,7 +150,7 @@ class GlobalHotkey(unittest.TestCase):
         ready = threading.Event()
         def status(action, label, state):
             statuses.append((action, label, state))
-            if action == "victory" and state == "Ready":
+            if action == "teach" and state == "Ready":
                 ready.set()
         listener = None
         def trigger(action):
@@ -162,14 +163,14 @@ class GlobalHotkey(unittest.TestCase):
             ready.clear()
             paused = listener.pause()
             self.assertTrue(paused.wait(1))
-            self.assertEqual(len(api.unregistered), 3)
+            self.assertEqual(len(api.unregistered), 4)
             # A message already queued before capture must never turn into a clip.
             api.messages.append((WM_HOTKEY, HOTKEY_ID))
             listener.reconfigure({"clip": "Ctrl+Shift+K", "potg": "Alt+F8", "victory": "F14"})
             listener.resume()
             self.assertTrue(ready.wait(1))
             self.assertEqual(calls, [])
-            self.assertEqual(api.registered[-3][2:], (0x4006, 0x4B))
+            self.assertEqual(api.registered[-4][2:], (0x4006, 0x4B))
             api.messages.append((WM_HOTKEY, HOTKEY_ID + 1))
             listener.join(timeout=1)
             self.assertEqual(calls, ["potg"])
@@ -182,14 +183,14 @@ class GlobalHotkey(unittest.TestCase):
         api = FakeUser32()
         ready = threading.Event()
         listener = Hotkey(lambda action: None, lambda text: None, api,
-                          status=lambda a, k, s: ready.set() if a == "victory" and s == "Ready" else None)
+                          status=lambda a, k, s: ready.set() if a == "teach" and s == "Ready" else None)
         listener.start()
         try:
             self.assertTrue(ready.wait(1)); ready.clear()
             self.assertTrue(listener.pause().wait(1))
             listener.resume()
             self.assertTrue(ready.wait(1))
-            self.assertEqual(api.registered[:3], api.registered[3:])
+            self.assertEqual(api.registered[:4], api.registered[4:])
         finally:
             listener.stop(); listener.join(timeout=1)
 

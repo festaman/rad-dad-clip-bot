@@ -40,7 +40,7 @@ class SettingsUpgrade(unittest.TestCase):
     def test_existing_settings_gain_the_same_three_default_hotkeys(self):
         old = {"settings_version": 5, "host": "192.168.1.20", "potg_delay": 17}
         result = migrate_settings(old)
-        self.assertEqual(result["settings_version"], 7)
+        self.assertEqual(result["settings_version"], 8)
         self.assertEqual(result["hotkeys"], DEFAULT_HOTKEYS)
         self.assertEqual(result["host"], old["host"])
         self.assertEqual(result["potg_delay"], 17)
@@ -51,7 +51,7 @@ class SettingsUpgrade(unittest.TestCase):
             "clip": "Alt+Ctrl+K", "potg": "Ctrl+Shift+F8", "victory": "F14"}}
         upgraded = migrate_settings(json.loads(json.dumps(saved)))
         self.assertEqual(upgraded["hotkeys"], {
-            "clip": "Ctrl+Alt+K", "potg": "Ctrl+Shift+F8", "victory": "F14"})
+            "clip": "Ctrl+Alt+K", "potg": "Ctrl+Shift+F8", "victory": "F14", "teach": "F13"})
         self.assertEqual(migrate_settings(upgraded), upgraded)
 
     def test_bad_hotkeys_reset_only_hotkeys_and_preserve_user_settings(self):

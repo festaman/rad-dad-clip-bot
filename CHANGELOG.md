@@ -1,3 +1,10 @@
+# Version 0.7.1
+
+- Added a configurable Teach screen trigger hotkey, default F13, to capture an OBS frame and open the teaching window.
+- Preserved all existing clip shortcuts; migration chooses the next free extended function key if F13 is already assigned.
+- Added duplicate-capture protection and nonfatal screenshot failure handling.
+- Added capture, failure recovery and legacy hotkey migration regression tests.
+
 # Version 0.7.0
 
 - Added a bundled Windows EXE with no console and a per-user installer, Start menu/desktop shortcuts, optional sign-in startup and an uninstaller.

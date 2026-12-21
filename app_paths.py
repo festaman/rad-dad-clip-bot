@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 FROZEN = bool(getattr(sys, "frozen", False))
 ROOT = Path(__file__).resolve().parent
 STATE = (Path(os.environ.get("LOCALAPPDATA", Path.home())) / "RadDadClipBot") if FROZEN else ROOT

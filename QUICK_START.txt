@@ -1,5 +1,5 @@
 WINDOWS INSTALLER (recommended)
-Run RadDadClipBot-Setup-0.7.0.exe once. Use the desktop or Start menu shortcut.
+Run RadDadClipBot-Setup-0.7.1.exe once. Use the desktop or Start menu shortcut.
 Enter the OBS password once and click Save connection. Remember password,
 auto-connect and automatic updates are enabled by default. Password storage
 uses Windows encryption for your account. Updates apply after closing the bot.
@@ -7,7 +7,7 @@ For an old ZIP install, Import old settings, choose data/settings.json, reopen.
 First-run speech-model download is automatic; manual clips work during download.
 
 SOURCE ZIP ALTERNATIVE / OBS SETUP
-RAD DAD CLIP BOT 0.6 — START HERE
+RAD DAD CLIP BOT 0.7.1 — START HERE
 
 Open START_HERE.html for the illustrated setup and Stream Deck instructions.
 
@@ -26,6 +26,9 @@ STREAM DECK: one System > Hotkey action for each button.
 POTG / BEST PLAY: Ctrl + Alt + F11. Press at title, wait 25 seconds, save both buffers.
 VICTORY ROYALE: Ctrl + Alt + F9. Save both immediately.
 CLIP / MULTIKILL / KILLSTREAK: Ctrl + Alt + F10. Save both immediately.
+TEACH SCREEN TRIGGER: F13. In the Hotkey dropdown choose F-keys > F13.
+Press with a banner visible to open teaching; draw its box, name it and save.
+Match the Teach field if migration chose another key to avoid your custom mappings.
 Icons: assets/streamdeck/potg.png, victory.png and clip30.png
 The bot supplies the delay. Keep it connected on the same Windows PC as OBS/Stream Deck.
 
@@ -34,7 +37,7 @@ Capture... > press the combination > release it > Use shortcut > Apply hotkeys.
 Or type the combination into its field and Apply hotkeys. Look for Ready on each row.
 Esc cancels capture. Reset to defaults fills the original shortcuts; Apply to save.
 Set each Stream Deck System > Hotkey to the same combination shown in the bot.
-The default shortcuts remain unchanged. Settings persist across launches.
+The three clip defaults remain unchanged; Teach adds F13. Settings persist across launches.
 F12, Windows-key combinations and duplicate shortcuts are not supported.
 
 CHANGING CLIP LENGTH:

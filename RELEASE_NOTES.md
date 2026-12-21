@@ -1,14 +1,10 @@
-Download **RadDadClipBot-Setup-0.7.0.exe** below and run it once. It installs the app for your Windows account and creates Start menu and optional desktop shortcuts. Python and the audio/vision dependencies are bundled. No Command Prompt is needed.
+Added **Teach screen trigger**, a configurable hotkey that captures the current OBS frame and opens the teaching window without saving a clip.
 
-- Program: `%LOCALAPPDATA%\Programs\RadDadClipBot`
-- Settings, templates, voice model and update cache: `%LOCALAPPDATA%\RadDadClipBot`
-- Enter the OBS WebSocket password once, leave **Remember password** and **Automatically connect** enabled, and click **Save connection**. Passwords are encrypted with Windows DPAPI for your Windows account and OBS host/port; they are not written into settings JSON.
-- The bot retries with a backoff if OBS is not ready. Clicking Disconnect stops automatic retries for the current session.
-- Automatic updates check official GitHub releases, download a newer installer and verify its published SHA-256 digest. Installation waits until you close the bot and its clipping worker has stopped, then reopens the updated app. Offline/update failures leave the installed app available. You can turn automatic updates off.
-- First launch downloads the local English speech model in the background. Manual clipping works during download.
-- Coming from the ZIP version? Use **Import old settings…** to select `data/settings.json` inside the old folder. Reopen the app after importing and enter/save your OBS password once. Import preserves your hotkeys, taught triggers and timing.
-- Stream Deck defaults remain Ctrl+Alt+F11 (POTG), Ctrl+Alt+F9 (Victory), Ctrl+Alt+F10 (Clip). Clear conflicting COD mute keybinds or choose custom shortcuts in both applications.
+- New default: **F13**. In Stream Deck, use **System → Hotkey → dropdown → F-keys → F13**. If an older custom shortcut already uses F13, the bot chooses the next available F14–F24 key; match the shortcut displayed in the bot.
+- Connect to OBS, select the game source, then press Teach while the banner is visible. Draw a box around stable lettering, name the trigger, choose its delay and save. With no source selected, capture uses the current program scene.
+- Repeated presses are ignored while capture or teaching is open. A screenshot failure releases the capture lock and leaves the clipping worker running.
+- Existing Clip, POTG and Victory shortcuts, templates and timing are preserved. Teach has the same editable field, Capture control and registration status as the clip shortcuts.
 
-This is a preview Windows release. Automated checks cover DPAPI encryption on Windows, update integrity, reconnect scheduling, the packaged GUI runtime, installation, upgrades and keeping user settings during uninstall. Physical OBS/Aitum, microphone and Stream Deck use still need testing on your PC. The installer is not code-signed.
+F13 reduces overlap with normal keyboard controls, but check your own game/overlay bindings. This release does not audit or change custom bindings in MW2 or Fortnite. Existing Ctrl+Alt+F10/F11 clip defaults can still activate COD mute functions unless those game bindings are cleared or the bot shortcuts are changed.
 
-The source ZIP remains available for developers. Existing OBS/Aitum replay-buffer and recording setup requirements still apply.
+Install **RadDadClipBot-Setup-0.7.1.exe** over your existing copy, or use the bot's update check. Settings remain separate from program files. The installer is unsigned. Automated Windows/Linux tests and packaged installer checks do not replace a live OBS/Aitum/Stream Deck test on your PC.

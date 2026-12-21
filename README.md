@@ -4,13 +4,13 @@
 
 **Local highlight clipping for OBS Studio, Aitum Vertical, voice commands and Stream Deck.**
 
-[Download v0.7.0 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.0) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
+[Download v0.7.1 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.1) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
 
 **Preview status:** Automated regression checks include settings migration, Windows password encryption, update integrity and reconnection. Physical Windows hotkey capture, microphone input, OBS/Aitum and Stream Deck behavior still require a live test on your setup. Start with a test clip before streaming.
 
 ## Install on Windows
 
-1. Open [the v0.7.0 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.0) and download **RadDadClipBot-Setup-0.7.0.exe**.
+1. Open [the v0.7.1 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.1) and download **RadDadClipBot-Setup-0.7.1.exe**.
 2. Run the installer. Open **Rad Dad Clip Bot** from your desktop or Start menu. No Command Prompt or separate Python install is needed.
 3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save connection**.
 4. Configure OBS Replay Buffer and Aitum Backtrack as described below. The bot retries automatically if OBS is not ready yet. Disconnect pauses reconnecting until you connect again or reopen the app.
@@ -34,7 +34,7 @@ Passwords are encrypted by Windows DPAPI for the current Windows account and sco
 
 ## Source ZIP alternative
 
-Developers can use **Rad_Dad_Clip_Bot_v0.7.0.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
+Developers can use **Rad_Dad_Clip_Bot_v0.7.1.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
 
 A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that** or use a Stream Deck button to save both replay buffers. Start with 30 seconds; longer configured buffers are also supported.
 
@@ -47,7 +47,7 @@ A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that
 3. Enable the authenticated OBS WebSocket server under Tools. Use port 4455 unless you changed it.
 4. Run **SETUP_AND_START.bat** once. Keep your newer Python installed. Setup finds compatible 64-bit Python 3.12; if needed and the Python install manager is available, it adds 3.12 alongside your existing version.
 5. Enter the OBS password, choose the actual Focusrite/Solo microphone input, and enter your Aitum canvas dimensions. Default: 1080 × 1920.
-6. Connect. Look for VERTICAL READY and three HOTKEY READY messages. Let the buffers fill for 30 seconds, then test a clip.
+6. Connect. Look for VERTICAL READY and four HOTKEY READY messages. Let the buffers fill for 30 seconds, then test a clip.
 7. Later, launch with **START.bat**. **CHECK_SETUP.bat** checks the private Python, packages and voice model.
 
 First setup downloads packages and an approximately 40 MB English speech model. Normal operation is local. The OBS password can be remembered using Windows encryption; it is never written to settings JSON.
@@ -61,6 +61,7 @@ Use one **System → Hotkey** action per button. The bot supplies the delay.
 | Play of the Game / Best Play | Ctrl + Alt + F11 | Press when the title appears; wait **25 seconds**, then save both buffers |
 | Victory Royale | Ctrl + Alt + F9 | Save both buffers immediately |
 | Clip / Multikill / Killstreak | Ctrl + Alt + F10 | Save both buffers immediately |
+| Teach screen trigger | F13 | Capture an OBS frame and open the teaching window |
 
 Matching PNG icons are in assets/streamdeck. The bot must be connected and running on the OBS/Stream Deck PC. Reserve these shortcuts for the bot; direct OBS/Aitum save hotkeys should use different combinations.
 
@@ -75,7 +76,7 @@ The **Stream Deck / keyboard hotkeys** panel shows the shortcut for each action 
 
 Duplicate shortcuts and unsupported combinations are rejected before replacing saved settings. If another app reserves a shortcut, the affected row shows **Unavailable**; choose another combination and apply again. Other successfully registered keys keep working.
 
-**Reset to defaults** fills in the original three shortcuts; click **Apply hotkeys** to save them. Existing Stream Deck profiles continue to work with the unchanged defaults. Capture supports Ctrl/Alt/Shift combinations with letters, numbers, function keys and supported navigation keys. Ordinary letters/numbers need Ctrl or Alt; F12 and Windows-key combinations are unavailable. Capture is focused to its popup rather than listening to other applications.
+**Reset to defaults** fills in the three clip shortcuts plus Teach F13; click **Apply hotkeys** to save them. Existing Stream Deck profiles continue to work with the unchanged defaults. Capture supports Ctrl/Alt/Shift combinations with letters, numbers, function keys and supported navigation keys. Ordinary letters/numbers need Ctrl or Alt; F12 and Windows-key combinations are unavailable. Capture is focused to its popup rather than listening to other applications.
 
 ## Play of the Game timing
 
@@ -87,12 +88,16 @@ Repeated POTG presses while the timer is pending keep the first deadline. Voice,
 
 ## Automatic game indicators
 
-No COD/Fortnite banners are pre-trained. Connect, select the live OBS Game Capture source, click **Capture picture & teach trigger**, and box distinctive text or an icon.
+**Teach from Stream Deck:** add System → Hotkey, open its dropdown, choose F-keys → F13 and title it TEACH. Match the bot’s Teach field if it displays a different key. F13 reduces overlap with normal controls; check custom game and overlay bindings. Existing F10/F11 clip defaults can still trigger COD mute bindings unless cleared or remapped.
+
+No COD/Fortnite banners are pre-trained. Connect, select the live OBS Game Capture source, press the Teach shortcut (or click **Capture picture & teach trigger**), and box distinctive text or an icon.
 
 - COD multikill/killstreak medals: teach each desired medal with delay 0.
 - COD Best Play / Play of the Game: teach its opening title; start with delay 25, then test the full replay.
 - Fortnite Victory Royale: teach the stable victory banner with delay 0.
 - Fortnite multikill counting is not included. It needs a separate reliable elimination-counter detector.
+
+Capture uses the selected OBS source, or the current program scene if blank. Repeated Teach presses are ignored until the window closes. Teaching does not save a clip.
 
 This uses local template matching, not semantic video understanding or OCR. Start at threshold 0.92 and test both matching events and ordinary gameplay. Changes in resolution, HUD scale, source or layout can require re-teaching.
 
@@ -108,7 +113,7 @@ The bot leaves both buffers running when disconnected. Allow the configured dura
 
 ## Upgrading
 
-Installed copies update automatically after close when enabled, or run a newer installer over the existing copy. User state stays in its separate folder. For source ZIP users, close the bot, replace application files and keep `data`, `models` and `.bot_runtime`. The hotkey defaults and dependencies are unchanged in 0.7.
+Installed copies update automatically after close when enabled, or run a newer installer over the existing copy. User state stays in its separate folder. For source ZIP users, close the bot, replace application files and keep `data`, `models` and `.bot_runtime`. The three clip defaults and dependencies are unchanged; 0.7.1 adds Teach F13.
 
 ## Validation and limits
 

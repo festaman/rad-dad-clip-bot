@@ -15,13 +15,16 @@ MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 1, 2, 4, 0x4000
 MODIFIERS = MOD_ALT | MOD_CONTROL | MOD_NOREPEAT
 VK_F10 = 0x79
 LABEL = "Ctrl + Alt + F10"
-DEFAULT_HOTKEYS = {"clip": "Ctrl+Alt+F10", "potg": "Ctrl+Alt+F11", "victory": "Ctrl+Alt+F9"}
-ACTION_TITLES = {"clip": "Clip", "potg": "Play of the Game", "victory": "Victory Royale"}
+DEFAULT_HOTKEYS = {"clip": "Ctrl+Alt+F10", "potg": "Ctrl+Alt+F11", "victory": "Ctrl+Alt+F9",
+                   "teach": "F13"}
+ACTION_TITLES = {"clip": "Clip", "potg": "Play of the Game", "victory": "Victory Royale",
+                 "teach": "Teach screen trigger"}
 # Retained for older integrations; registration now uses the saved mapping below.
 BINDINGS = {
     HOTKEY_ID: ("clip", VK_F10, "CLIP", LABEL),
     HOTKEY_ID + 1: ("potg", 0x7A, "PLAY OF THE GAME", "Ctrl + Alt + F11"),
     HOTKEY_ID + 2: ("victory", 0x78, "VICTORY ROYALE", "Ctrl + Alt + F9"),
+    HOTKEY_ID + 3: ("teach", 0x7C, "TEACH SCREEN TRIGGER", "F13"),
 }
 KEY_NAMES = {**{n: chr(n) for n in range(0x30, 0x3A)},
              **{n: chr(n) for n in range(0x41, 0x5B)},
@@ -84,7 +87,14 @@ def normalize_hotkeys(values=None):
     if values is None:
         values = DEFAULT_HOTKEYS
     if not isinstance(values, dict):
-        raise ValueError("Hotkeys must be an object containing the three button shortcuts.")
+        raise ValueError("Hotkeys must be an object containing the button shortcuts.")
+    values = dict(values)
+    if "teach" not in values:
+        # An upgrade must not reset a user's existing three custom shortcuts.
+        used = {parse_shortcut(values.get(action, default)).text
+                for action, default in DEFAULT_HOTKEYS.items() if action != "teach"}
+        candidates = [f"F{n}" for n in range(13, 25)]
+        values["teach"] = next(text for text in candidates if text not in used)
     result, used = {}, {}
     for action in DEFAULT_HOTKEYS:
         shortcut = parse_shortcut(values.get(action, DEFAULT_HOTKEYS[action]))

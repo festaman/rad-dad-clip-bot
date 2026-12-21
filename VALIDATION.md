@@ -1,7 +1,9 @@
-# Validation — Rad Dad Clip Bot 0.7.0
+# Validation — Rad Dad Clip Bot 0.7.1
 
-Run `python -m unittest discover -s tests -v`. The suite includes 93 tests (one platform-specific skip on each OS). Added coverage verifies real Windows DPAPI round trips and deletion, endpoint-scoped credentials, absence of plaintext passwords in settings, update selection and digest validation, incomplete/cancelled downloads, and reconnect backoff/stop behavior. The existing clipping/OBS/Aitum/voice-decision/hotkey tests remain.
+Run `python -m unittest discover -s tests -v`. The suite includes 97 tests (one platform-specific skip on each OS). Added coverage verifies real Windows DPAPI round trips and deletion, endpoint-scoped credentials, absence of plaintext passwords in settings, update selection and digest validation, incomplete/cancelled downloads, and reconnect backoff/stop behavior. The existing clipping/OBS/Aitum/voice-decision/hotkey tests remain.
 
 The Windows CI build uses PyInstaller windowed mode, checks the executable GUI subsystem, runs the packaged imports/Tk smoke test, installs the real installer, reinstalls it as an upgrade, and uninstalls while checking that separate user settings survive.
 
 Actual OBS/Aitum encoding, live mic/voice accuracy, physical Stream Deck injection and first-run model downloads still need a test on your PC. Windows installer and per-user password encryption are tested on the Windows runner; a Linux host cannot reproduce Windows desktop hardware behavior. The installer is unsigned.
+
+Teach coverage verifies selected-source and program-scene frame capture, repeated-press suppression, no accidental clip request, screenshot failure recovery, and preserving legacy custom shortcuts when adding Teach. F13 is chosen to reduce normal-key overlap; live game and overlay custom bindings are not inspected by this test suite.

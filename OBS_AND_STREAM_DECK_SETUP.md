@@ -1,6 +1,6 @@
 # Installed Windows edition (0.7)
 
-Run **RadDadClipBot-Setup-0.7.0.exe** once and use the desktop/Start menu shortcut. No Command Prompt or Python setup is needed. Enter/save the OBS password once; auto-connect and remembered passwords use the controls in the connection panel. Install updates after closing the app. Import your old `data/settings.json` using **Import old settings…** and reopen the app.
+Run **RadDadClipBot-Setup-0.7.1.exe** once and use the desktop/Start menu shortcut. No Command Prompt or Python setup is needed. Enter/save the OBS password once; auto-connect and remembered passwords use the controls in the connection panel. Install updates after closing the app. Import your old `data/settings.json` using **Import old settings…** and reopen the app.
 
 The OBS, Aitum and Stream Deck steps below still apply. The Python/BAT directions in section 3 are only for the source ZIP edition.
 
@@ -40,6 +40,7 @@ In the Stream Deck app, find **System** in the action list. Drag **Hotkey** onto
 | POTG / BEST PLAY | Ctrl + Alt + F11 | When the replay title appears | Wait 25 seconds; save both buffers | assets/streamdeck/potg.png |
 | VICTORY ROYALE | Ctrl + Alt + F9 | At the win banner | Save both buffers immediately | assets/streamdeck/victory.png |
 | CLIP | Ctrl + Alt + F10 | After a multikill, streak or other good moment | Save both buffers immediately | assets/streamdeck/clip30.png |
+| TEACH | F13 | While a target banner is visible | Capture an OBS frame and open teaching | Set title TEACH |
 
 Repeat the System → Hotkey action for the other keys. Use the included PNG as each key's image through the key icon's file/image control. The artwork already includes its title, so you may leave the title field blank for a clean display.
 
@@ -69,15 +70,19 @@ This is a fixed timer. It does not watch for the replay's ending. Tune the delay
 
 Repeated POTG presses keep the original deadline. Other immediate triggers can still run while the POTG timer is pending, although a save awaiting confirmation can queue another request.
 
+For TEACH, open the Stream Deck Hotkey dropdown and choose F-keys → F13. Match the bot’s displayed key if it differs. F13 reduces normal-key overlap; check custom game/overlay bindings. The existing F10/F11 clip shortcuts can still trigger COD mute bindings unless those are cleared or remapped.
+
 ## 7. Teach automatic indicators
 
-Connect and select the live OBS game capture source. Show an actual banner or play representative footage in that same source/scene and resolution. Click Capture picture & teach trigger, box stable distinctive lettering, name it and save.
+Connect and select the live OBS game capture source. Show an actual banner or play representative footage in that same source/scene and resolution. Press the Teach shortcut (F13 by default) or click Capture picture & teach trigger, box stable distinctive lettering, name it and save.
 
 - Double/triple/multikill and killstreak medals: delay 0.
 - Best Play / Play of the Game opening title: start with delay 25.
 - Victory Royale: delay 0.
 - Start at match threshold 0.92, then test positive events and normal gameplay.
 - Fortnite elimination-counter multikill counting is not included.
+
+If no source is selected, capture uses the current program scene. Repeated Teach presses are ignored while capturing or teaching; closing the window re-enables capture. Teaching does not save a clip.
 
 Templates depend on source, aspect ratio, HUD scale and composition. Retune after those change. Automatic screen rules have their own delays, separate from the dedicated POTG button field.
 

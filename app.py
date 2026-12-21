@@ -30,7 +30,7 @@ from credentials import PasswordStore
 DEFAULTS = {"host": "127.0.0.1", "port": 4455, "source": "", "phrase": "computer clip that",
             "device_name": "", "voice": True, "start_replay": True, "rules": [],
             "vertical": True, "vertical_width": 1080, "vertical_height": 1920, "hotkey": True,
-            "potg_delay": 25, "hotkeys": dict(DEFAULT_HOTKEYS), "settings_version": 7,
+            "potg_delay": 25, "hotkeys": dict(DEFAULT_HOTKEYS), "settings_version": 8,
             "remember_password": True, "auto_connect": True, "auto_update": True}
 
 
@@ -59,8 +59,8 @@ def migrate_settings(saved, warnings=None):
     except (TypeError, ValueError):
         config["hotkeys"] = dict(DEFAULT_HOTKEYS)
         if warnings is not None:
-            warnings.append("Invalid saved hotkeys were reset to the three default shortcuts.")
-    config["settings_version"] = 7
+            warnings.append("Invalid saved hotkeys were reset to the default shortcuts.")
+    config["settings_version"] = 8
     return config
 
 
@@ -80,6 +80,8 @@ class Engine(threading.Thread):
         self.vertical = None
         self.vertical_awaiting = None
         self.replay_length = None
+        self.snapshot_lock = threading.Lock()
+        self.snapshot_pending = False
 
     def emit(self, kind, value=None):
         self.events.put((kind, value))
@@ -120,6 +122,21 @@ class Engine(threading.Thread):
             self.commands.put(("clip", f"{origin}: Victory Royale"))
         elif action == "clip":
             self.commands.put(("clip", f"{origin}: Clip 30"))
+        elif action == "teach":
+            self.request_snapshot(self.config.get("source", ""))
+
+    def request_snapshot(self, source=""):
+        with self.snapshot_lock:
+            if self.snapshot_pending:
+                self.log("A teaching capture is already open or pending. Finish or close it before capturing another frame.")
+                return False
+            self.snapshot_pending = True
+        self.commands.put(("snapshot", source))
+        return True
+
+    def release_snapshot(self):
+        with self.snapshot_lock:
+            self.snapshot_pending = False
 
     def configure_hotkeys(self, enabled, bindings):
         bindings = normalize_hotkeys(bindings)
@@ -283,8 +300,14 @@ class Engine(threading.Thread):
                         except (TypeError, ValueError, RuntimeError) as error:
                             self.log(f"HOTKEY UPDATE FAILED: {error}")
                     elif kind == "snapshot":
-                        source = value.strip() or self.obs.request("GetCurrentProgramScene")["currentProgramSceneName"]
-                        self.emit("snapshot", (self.obs.screenshot(source), source))
+                        try:
+                            source = value.strip() or self.obs.request("GetCurrentProgramScene")["currentProgramSceneName"]
+                            frame = self.obs.screenshot(source)
+                            self.emit("snapshot", (frame, source))
+                            self.log(f"Teaching frame captured from OBS source: {source}.")
+                        except (ObsError, KeyError, TypeError, ValueError) as error:
+                            self.release_snapshot()
+                            self.log(f"TEACH CAPTURE FAILED: {error}. Clipping remains available; try capturing again.")
                 self.confirm_events()
                 now = time.monotonic()
                 if not self.awaiting and not self.vertical_awaiting:
@@ -446,6 +469,7 @@ class App(tk.Tk):
         self.update_busy = False
         self.update_cancel = threading.Event()
         self.model_busy = False
+        self.teach_window = None
         self.capture_window = None
         self.microphones = {"Default input": None}
         self.build_ui()
@@ -533,7 +557,7 @@ class App(tk.Tk):
         ttk.Checkbutton(shortcuts, text="Enable global hotkeys while the bot is connected",
                         variable=self.hotkey_enabled).grid(row=0, column=0, columnspan=4, sticky="w")
         self.hotkey_vars, self.hotkey_status = {}, {}
-        for row, action in enumerate(("potg", "victory", "clip"), start=1):
+        for row, action in enumerate(("potg", "victory", "clip", "teach"), start=1):
             ttk.Label(shortcuts, text=ACTION_TITLES[action]).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=3)
             variable = tk.StringVar(value=self.config["hotkeys"][action])
             self.hotkey_vars[action] = variable
@@ -545,12 +569,12 @@ class App(tk.Tk):
             ttk.Label(shortcuts, textvariable=state, wraplength=350).grid(row=row, column=3, sticky="w")
         shortcuts.columnconfigure(3, weight=1)
         shortcut_controls = ttk.Frame(shortcuts)
-        shortcut_controls.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(6, 0))
+        shortcut_controls.grid(row=5, column=0, columnspan=4, sticky="ew", pady=(6, 0))
         ttk.Button(shortcut_controls, text="Apply hotkeys", command=self.apply_hotkeys).pack(side="left")
         ttk.Button(shortcut_controls, text="Reset to defaults", command=self.reset_hotkeys).pack(side="left", padx=8)
         self.hotkey_notice = tk.StringVar(value="Capture or type a shortcut, then Apply hotkeys. Set the same combination on its Stream Deck button.")
         ttk.Label(shortcuts, textvariable=self.hotkey_notice, wraplength=860).grid(
-            row=5, column=0, columnspan=4, sticky="w", pady=(6, 0))
+            row=6, column=0, columnspan=4, sticky="w", pady=(6, 0))
         voice = ttk.LabelFrame(outer, text="Voice command", padding=10)
         voice.pack(fill="x", pady=10)
         self.voice_enabled = tk.BooleanVar(value=self.config["voice"])
@@ -863,7 +887,31 @@ class App(tk.Tk):
 
     def snapshot(self):
         if self.engine and self.engine.is_alive():
-            self.engine.commands.put(("snapshot", self.source.get()))
+            self.engine.request_snapshot(self.source.get())
+
+    def show_teach_window(self, frame, source):
+        engine = self.engine
+        if self.teach_window and self.teach_window.winfo_exists():
+            self.teach_window.lift()
+            if engine:
+                engine.release_snapshot()
+            return
+        try:
+            self.deiconify()
+            window = TeachWindow(self, frame, source, self.add_rule)
+            self.teach_window = window
+            def closed(event):
+                if event.widget is window:
+                    self.teach_window = None
+                    if engine:
+                        engine.release_snapshot()
+            window.bind("<Destroy>", closed, add="+")
+            window.lift()
+            window.focus_force()
+        except Exception:
+            if engine:
+                engine.release_snapshot()
+            raise
 
     def clip(self):
         if self.engine and self.engine.is_alive():
@@ -948,7 +996,7 @@ class App(tk.Tk):
                 self.hotkey_status[action].set(f"{state}: {label}")
             elif kind == "snapshot":
                 frame, source = value
-                TeachWindow(self, frame, source, self.add_rule)
+                self.show_teach_window(frame, source)
             elif kind == "scores":
                 self.scores.set(value or "Screen sources are currently off program.")
             elif kind == "saved":
