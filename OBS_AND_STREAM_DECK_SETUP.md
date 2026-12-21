@@ -74,7 +74,7 @@ For TEACH, open the Stream Deck Hotkey dropdown and choose F-keys → F13. Match
 
 ## 7. Teach automatic indicators
 
-Connect and select the live OBS game capture source. Show an actual banner or play representative footage in that same source/scene and resolution. Press the Teach shortcut (F13 by default) or click Capture picture & teach trigger, box stable distinctive lettering, name it and save.
+Connect and select the live OBS game capture source. Show an actual banner or play representative footage in that same source/scene and resolution. Press the Teach shortcut (F13 by default) or click Capture picture & teach trigger, draw the orange Notification graphic box around stable distinctive lettering. Select Watch area (blue), draw where that notification may appear, then name it and save.
 
 - Double/triple/multikill and killstreak medals: delay 0.
 - Best Play / Play of the Game opening title: start with delay 25.
@@ -103,3 +103,5 @@ OBS and Aitum own their encoders, layouts and audio settings. The bot reports co
 - Save uncertain/no confirmation: inspect both folders before triggering again; a file can exist even if its confirmation was lost.
 
 The automated checks do not replace these live Windows/OBS/Aitum/microphone tests.
+
+Watch areas are saved per trigger. Matching graphics outside the blue area are ignored. Reset watch area returns to searching near the orange graphic, which is also the behavior preserved for old triggers. Remove and re-teach an existing trigger to change its area. Use stable KILL / DOUBLE KILL text or medals; changing kill-feed names are not interpreted or counted.

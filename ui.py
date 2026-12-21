@@ -373,7 +373,7 @@ class DashboardUI:
         a.teach_button = ttk.Button(parent, text='Capture picture & teach trigger', command=a.snapshot,
                                     state='disabled', style='Accent.TButton')
         a.teach_button.pack(anchor='w', pady=(0, 16))
-        self.note(parent, 'Save and reconnect after changing the watched source. Press Teach while a real banner is visible, draw a box around stable lettering, name it and save. No game banners are pre-trained.')
+        self.note(parent, 'Save and reconnect after changing the watched source. Press Teach while a kill notification or banner is visible. Draw the orange box around stable lettering, then select Watch area and draw a blue box around where it appears. Name it and save. To change an existing trigger, remove it and teach it again. No game banners are pre-trained.')
         a.trigger_list = tk.Listbox(parent, height=9, bg=PANEL, fg=TEXT, selectbackground='#573a1e',
                                     selectforeground=TEXT, exportselection=False, relief='flat',
                                     font=('Segoe UI', 10), highlightthickness=1, highlightbackground=LINE)
@@ -497,11 +497,32 @@ def smoke_test(screenshot_dir=None):
             assert window.apply_hotkeys()
             assert window.config['hotkeys']['teach'] == 'F14'
             window.ui.show('triggers')
-            window.show_teach_window(np.zeros((80, 120, 3), dtype=np.uint8), 'Synthetic source')
+            window.show_teach_window(np.random.default_rng(9).integers(0, 255, (180, 320, 3), dtype=np.uint8), 'Synthetic source')
             window.update()
             assert window.teach_window.winfo_exists()
-            window.teach_window.destroy()
+            from types import SimpleNamespace
+            teacher = window.teach_window
+            def draw(mode, start, end):
+                teacher.selection_mode.set(mode)
+                teacher.begin(SimpleNamespace(x=round(start[0]*teacher.scale), y=round(start[1]*teacher.scale)))
+                teacher.finish_selection(SimpleNamespace(x=round(end[0]*teacher.scale), y=round(end[1]*teacher.scale)))
+            draw('graphic', (20,20), (60,44))
+            draw('watch', (100,20), (230,110))
+            assert teacher.canvas_roi(teacher.rectangle) == [20,20,40,24]
+            assert teacher.canvas_roi(teacher.search_rectangle) == [100,20,130,90]
+            teacher.reset_watch_area()
+            assert teacher.search_rectangle is None
+            draw('watch', (230,110), (100,20))
+            teacher.name.set('Synthetic kill notification')
+            if screenshot_dir:
+                teacher.update()
+                ImageGrab.grab(xdisplay=window.winfo_screen()).crop((teacher.winfo_rootx(), teacher.winfo_rooty(),
+                    teacher.winfo_rootx()+teacher.winfo_width(), teacher.winfo_rooty()+teacher.winfo_height())).save(output / 'teach-watch-area.png')
+            teacher.save()
             assert window.teach_window is None
+            assert window.config['rules'][0]['search_roi'] == [100,20,130,90]
+            assert window.config['rules'][0]['roi'] == [20,20,40,24]
+            assert 'watch [100, 20, 130, 90]' in window.trigger_list.get(0)
             window.events.put(('connected', False))
             window.poll()
             assert window.ui.values['vertical'].get() == 'Not connected'

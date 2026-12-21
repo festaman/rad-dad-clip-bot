@@ -197,6 +197,7 @@ class Rule:
     hits: int = 2
     cooldown: float = 20
     delay: float = 0
+    search_roi: list[int] | None = None
 
     def validate(self):
         if not self.name.strip() or not self.source.strip():
@@ -207,6 +208,15 @@ class Rule:
         fw, fh = self.frame_size
         if min(w, h) < 8 or min(x, y) < 0 or x + w > fw or y + h > fh:
             raise ValueError("Select a rectangle at least 8 pixels wide and tall inside the picture.")
+        if self.search_roi is not None:
+            if not isinstance(self.search_roi, (list, tuple)) or len(self.search_roi) != 4 or any(
+                    not isinstance(value, int) or isinstance(value, bool) for value in self.search_roi):
+                raise ValueError("The watch area needs four whole-pixel coordinates.")
+            sx, sy, sw, sh = self.search_roi
+            if min(sx, sy) < 0 or min(sw, sh) < 8 or sx + sw > fw or sy + sh > fh:
+                raise ValueError("Draw a watch area at least 8 pixels wide and tall inside the picture.")
+            if sw < w or sh < h:
+                raise ValueError("The watch area must be at least as wide and tall as the notification graphic.")
         if not .5 <= self.threshold <= .999 or not 1 <= self.hits <= 10:
             raise ValueError("Use a match threshold from 0.5 to 0.999 and 1–10 matching frames.")
         if not 0 <= self.delay < 30 or not 1 <= self.cooldown <= 600:
@@ -241,10 +251,15 @@ class Detector:
         if (actual_w, actual_h) != (fw, fh):
             frame = cv2.resize(frame, (fw, fh), interpolation=cv2.INTER_AREA)
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        x, y, w, h = self.rule.roi
-        # A small margin tolerates a few pixels of HUD movement without scanning the whole screen.
-        margin = 4
-        region = gray[max(0, y-margin):min(fh, y+h+margin), max(0, x-margin):min(fw, x+w+margin)]
+        if self.rule.search_roi is None:
+            # Preserve the original near-template search for old and default rules.
+            x, y, w, h = self.rule.roi
+            margin = 4
+            region = gray[max(0, y-margin):min(fh, y+h+margin), max(0, x-margin):min(fw, x+w+margin)]
+        else:
+            x, y, w, h = self.rule.search_roi
+            # Explicit watch areas have hard edges: matches must fit entirely inside.
+            region = gray[y:y+h, x:x+w]
         if float(region.std()) < 2:
             self.score = 0.
         else:

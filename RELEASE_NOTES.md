@@ -1,9 +1,12 @@
-The new Rad Dad interface is now in the actual app: a charcoal and orange dashboard with the approved head logo, large Clip / Play of the Game / Victory buttons, and separate Connection, Stream Deck, Screen Triggers and Activity pages.
+Added a separate **watch area** for each taught screen trigger, useful for kill notifications that move within a notification panel.
 
-- Live status cards report OBS connection, Aitum readiness, microphone listening and confirmed clip saves. Connecting alone does not claim either output is ready; horizontal and vertical confirmations remain separate.
-- Stream Deck includes all four editable shortcuts, Capture controls and registration status, plus an XL guide with POTG, WIN, CLIP and TEACH on the bottom-left row. This guide does not change the Stream Deck application; match its System → Hotkey actions to the saved shortcuts.
-- Teach remains F13 by default, with existing custom shortcuts preserved. The same OBS/Aitum recording and clipping logic, timings, settings and encrypted password storage carry forward.
-- The Activity page includes a copyable log. Connection preferences, voice input, automatic updates, import and screen teaching remain available on their own pages.
-- Scrollable pages support smaller displays. Automated tests exercise the real native interface, page navigation, saved hotkeys, status events, clipboard and the teaching window. The packaged EXE runs the same UI checks before the installer is released.
+1. Open **Screen triggers → Capture picture & teach trigger**, or press your Teach hotkey while the notification is visible.
+2. Select **Notification graphic (orange)** and draw a tight box around stable lettering or a medal. Leave changing player names and scores out.
+3. Select **Watch area (blue)** and draw the area of the OBS source where that graphic may appear.
+4. Name the trigger, choose its delay (normally 0 for kill notifications) and save.
 
-Install **RadDadClipBot-Setup-0.8.0.exe** over your existing copy, or use **Connection → Check for updates**. Personal settings and templates remain separate from the app installation. The installer is unsigned. Live OBS/Aitum/Stream Deck behavior still needs testing on your PC.
+The matcher searches for the orange graphic anywhere entirely inside the blue box. Identical graphics outside it are ignored. **Reset watch area** restores the original near-graphic search. The watch area is saved per trigger and displayed in the trigger list. To change an existing trigger, remove it and teach it again.
+
+Existing triggers keep their original near-graphic search and small movement tolerance. This is template matching for taught notifications; game banners are not pre-trained and this does not interpret changing kill-feed text or count eliminations. Existing match thresholds, consecutive-frame checks and cooldowns still apply.
+
+Update through **Connection → Check for updates**, wait for **Update ready**, then close the bot to install **0.8.1**. Or install **RadDadClipBot-Setup-0.8.1.exe** over the current copy. Settings, hotkeys and templates are preserved. The installer is unsigned; live OBS/Aitum and game HUD behavior still need testing on your PC.

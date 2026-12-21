@@ -367,18 +367,33 @@ class TeachWindow(tk.Toplevel):
         self.title("Teach a screen trigger")
         self.frame, self.source, self.on_save = frame, source, on_save
         h, w = frame.shape[:2]
-        scale = min(1., 1050 / w, 650 / h)
+        scale = min(1., min(1050, self.winfo_screenwidth()-80) / w,
+                    max(120, min(520, self.winfo_screenheight()-330)) / h)
         self.scale = scale
         shown = cv2.resize(frame, (round(w*scale), round(h*scale)))
         self.photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(shown, cv2.COLOR_BGR2RGB)))
-        ttk.Label(self, text="Drag a tight box around distinct lettering or an icon. Avoid moving background.").pack(pady=8)
+        ttk.Label(self, text="1. Box a stable KILL / DOUBLE KILL label or medal (leave changing names out).  2. Box its watch area.",
+                  wraplength=900).pack(padx=12, pady=8)
+        choices = ttk.Frame(self, padding=(12, 0, 12, 8))
+        choices.pack(fill="x")
+        self.selection_mode = tk.StringVar(value="graphic")
+        ttk.Radiobutton(choices, text="1. Notification graphic (orange)", value="graphic",
+                        variable=self.selection_mode).pack(side="left", padx=(0, 16))
+        ttk.Radiobutton(choices, text="2. Watch area (blue)", value="watch",
+                        variable=self.selection_mode).pack(side="left")
+        ttk.Button(choices, text="Reset watch area", command=self.reset_watch_area).pack(side="right")
         self.canvas = tk.Canvas(self, width=shown.shape[1], height=shown.shape[0], highlightthickness=0)
         self.canvas.pack()
         self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
         self.start = None
         self.rectangle = None
+        self.search_rectangle = None
+        self.drag_rectangle = None
         self.canvas.bind("<ButtonPress-1>", self.begin)
         self.canvas.bind("<B1-Motion>", self.drag)
+        self.canvas.bind("<ButtonRelease-1>", self.finish_selection)
+        self.selection_info = tk.StringVar(value="Draw the orange graphic box first. Watch area defaults to near that graphic.")
+        ttk.Label(self, textvariable=self.selection_info, wraplength=900).pack(padx=12, pady=7)
         settings = ttk.Frame(self, padding=10)
         settings.pack(fill="x")
         self.name = tk.StringVar(value="COD multikill")
@@ -395,29 +410,63 @@ class TeachWindow(tk.Toplevel):
         ttk.Label(self, text="Multikill / victory: delay 0. Best Play / Play of the Game: start at 25 seconds; test the full replay.").pack(pady=(0, 10))
         self.transient(parent)
 
+    def bounded_point(self, event):
+        height, width = self.frame.shape[:2]
+        return max(0, min(round(width*self.scale), event.x)), max(0, min(round(height*self.scale), event.y))
+
     def begin(self, event):
-        self.start = (event.x, event.y)
-        if self.rectangle is not None:
-            self.canvas.delete(self.rectangle)
-        self.rectangle = self.canvas.create_rectangle(event.x, event.y, event.x, event.y,
-                                                       outline="#ff238b", width=3)
+        self.start = self.bounded_point(event)
+        watch = self.selection_mode.get() == "watch"
+        attribute = "search_rectangle" if watch else "rectangle"
+        previous = getattr(self, attribute)
+        if previous is not None:
+            self.canvas.delete(previous)
+        rectangle = self.canvas.create_rectangle(*self.start, *self.start,
+            outline="#63c9ff" if watch else "#ff982e", width=3, dash=(6, 3) if watch else ())
+        setattr(self, attribute, rectangle)
+        self.drag_rectangle = rectangle
 
     def drag(self, event):
-        if self.start:
-            self.canvas.coords(self.rectangle, *self.start, event.x, event.y)
+        if self.start and self.drag_rectangle is not None:
+            self.canvas.coords(self.drag_rectangle, *self.start, *self.bounded_point(event))
+
+    def canvas_roi(self, rectangle):
+        x1, y1, x2, y2 = self.canvas.coords(rectangle)
+        height, width = self.frame.shape[:2]
+        x1, x2 = sorted((max(0, min(width, round(x1/self.scale))), max(0, min(width, round(x2/self.scale)))))
+        y1, y2 = sorted((max(0, min(height, round(y1/self.scale))), max(0, min(height, round(y2/self.scale)))))
+        return [x1, y1, x2-x1, y2-y1]
+
+    def finish_selection(self, event):
+        self.drag(event)
+        self.start, self.drag_rectangle = None, None
+        self.update_selection_info()
+
+    def update_selection_info(self):
+        graphic = "not selected" if self.rectangle is None else str(self.canvas_roi(self.rectangle))
+        watch = "near the graphic (default)" if self.search_rectangle is None else str(self.canvas_roi(self.search_rectangle))
+        self.selection_info.set(f"Graphic: {graphic}  |  Watch area: {watch}  ·  [left, top, width, height]")
+
+    def reset_watch_area(self):
+        if self.search_rectangle is not None:
+            self.canvas.delete(self.search_rectangle)
+        self.search_rectangle = None
+        self.start, self.drag_rectangle = None, None
+        self.update_selection_info()
 
     def save(self):
         if self.rectangle is None:
             messagebox.showinfo("Select graphic", "Drag a rectangle around the graphic first.", parent=self)
             return
         try:
-            x1, y1, x2, y2 = self.canvas.coords(self.rectangle)
+            x1, y1, w, h = self.canvas_roi(self.rectangle)
+            x2, y2 = x1+w, y1+h
             height, width = self.frame.shape[:2]
-            x1, x2 = sorted((max(0, min(width, round(x1/self.scale))), max(0, min(width, round(x2/self.scale)))))
-            y1, y2 = sorted((max(0, min(height, round(y1/self.scale))), max(0, min(height, round(y2/self.scale)))))
+            search_roi = self.canvas_roi(self.search_rectangle) if self.search_rectangle is not None else None
             relative = f"templates/{uuid.uuid4().hex}.png"
             rule = Rule(self.name.get().strip(), self.source, relative, [x1, y1, x2-x1, y2-y1],
-                        [width, height], threshold=float(self.threshold.get()), delay=float(self.delay.get()))
+                        [width, height], threshold=float(self.threshold.get()), delay=float(self.delay.get()),
+                        search_roi=search_roi)
             rule.validate()
             image = self.frame[y1:y2, x1:x2]
             if float(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).std()) < 8:
@@ -819,7 +868,9 @@ class App(tk.Tk):
     def refresh_rules(self):
         self.trigger_list.delete(0, "end")
         for rule in self.config["rules"]:
-            self.trigger_list.insert("end", f'{rule["name"]}  |  delay {rule["delay"]:g}s  |  {rule["source"]}')
+            area = rule.get("search_roi")
+            watch = f"watch {area}" if area is not None else "watch near graphic"
+            self.trigger_list.insert("end", f'{rule["name"]}  |  delay {rule["delay"]:g}s  |  {watch}  |  {rule["source"]}')
 
     def open_folder(self):
         if not self.last_file:

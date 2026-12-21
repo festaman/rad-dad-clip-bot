@@ -1,3 +1,11 @@
+# Version 0.8.1
+
+- Added a separate blue watch-area rectangle alongside the orange notification graphic in the teaching window.
+- Match taught graphics anywhere fully inside the chosen watch area; ignore matching graphics outside it.
+- Save watch areas per trigger, show them in the trigger list, validate their dimensions, and provide Reset watch area.
+- Preserve existing triggers' near-template search when no explicit area is set.
+- Added tests for moving notifications, outside/edge rejection, resolution scaling, settings round trips and invalid areas; extended the real native teaching UI smoke check to draw, reset and save both rectangles.
+
 # Version 0.8.0
 
 - Applied the approved charcoal/orange dashboard and head-logo branding to the native app.

@@ -5,7 +5,7 @@ import hashlib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 FILES = (
     "app.py", "ui.py", "bootstrap.py", "core.py", "hotkey.py", "hotkey_capture.py", "launch_bot.py", "voice.py",
     "app_paths.py", "credentials.py", "desktop.py", "updates.py", "START.vbs",
