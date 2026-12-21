@@ -1,6 +1,6 @@
 # Installed Windows edition (0.7)
 
-Run **RadDadClipBot-Setup-0.7.1.exe** once and use the desktop/Start menu shortcut. No Command Prompt or Python setup is needed. Enter/save the OBS password once; auto-connect and remembered passwords use the controls in the connection panel. Install updates after closing the app. Import your old `data/settings.json` using **Import old settings…** and reopen the app.
+Run **RadDadClipBot-Setup-0.8.0.exe** once and use the desktop/Start menu shortcut. No Command Prompt or Python setup is needed. Enter/save the OBS password once; auto-connect and remembered passwords use the controls in the connection panel. Install updates after closing the app. Import your old `data/settings.json` using **Import old settings…** and reopen the app.
 
 The OBS, Aitum and Stream Deck steps below still apply. The Python/BAT directions in section 3 are only for the source ZIP edition.
 
@@ -48,7 +48,7 @@ All timing is in the bot. Use the plain Hotkey action. Keep Stream Deck shortcut
 
 ### Choose different hotkeys
 
-In the bot's **Stream Deck / keyboard hotkeys** panel, click **Capture…** for the action, press the new combination, release it, and click **Use shortcut**. Press Esc to cancel. Then click **Apply hotkeys**. You can type a shortcut into the field instead.
+In the bot's **Stream Deck** page, click **Capture…** for the action, press the new combination, release it, and click **Use shortcut**. Press Esc to cancel. Then click **Apply hotkeys**. You can type a shortcut into the field instead.
 
 Hotkeys pause during capture and resume afterward. Saved mappings apply while connected, and each row shows Ready or Unavailable. Duplicate combinations are rejected. F12 and Windows-key combinations are unavailable; use Ctrl/Alt/Shift with a supported key, or a function key.
 

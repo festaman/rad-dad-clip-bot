@@ -46,13 +46,9 @@ def main():
             setattr(sys, name, open(os.devnull, "w"))
     try:
         if sys.argv[1:] == ["--self-test"]:
-            import tkinter
             import cv2, numpy, PIL, websocket, sounddevice, vosk
-            from app import App
-            root = tkinter.Tk()
-            root.withdraw()
-            root.update()
-            root.destroy()
+            from ui import smoke_test
+            smoke_test()
             return
         if len(sys.argv) == 4 and sys.argv[1] == "--apply-update":
             install_after_exit(int(sys.argv[2]), sys.argv[3])

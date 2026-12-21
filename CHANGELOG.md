@@ -1,3 +1,12 @@
+# Version 0.8.0
+
+- Applied the approved charcoal/orange dashboard and head-logo branding to the native app.
+- Added sidebar navigation for Dashboard, Connection, Stream Deck, Screen Triggers and Activity.
+- Added large clip actions, actual worker-driven status cards and recent activity.
+- Added a Stream Deck XL bottom-left mapping guide covering POTG, WIN, CLIP and TEACH, keeping editable fields and capture controls.
+- Added log copying and separate scrollable settings pages while preserving existing settings, hotkeys and clipping behavior.
+- Added honest-status regression tests and a full native UI smoke check, also run from the packaged EXE during installer validation.
+
 # Version 0.7.1
 
 - Added a configurable Teach screen trigger hotkey, default F13, to capture an OBS frame and open the teaching window.

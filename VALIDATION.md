@@ -1,9 +1,11 @@
-# Validation — Rad Dad Clip Bot 0.7.1
+# Validation — Rad Dad Clip Bot 0.8.0
 
-Run `python -m unittest discover -s tests -v`. The suite includes 97 tests (one platform-specific skip on each OS). Added coverage verifies real Windows DPAPI round trips and deletion, endpoint-scoped credentials, absence of plaintext passwords in settings, update selection and digest validation, incomplete/cancelled downloads, and reconnect backoff/stop behavior. The existing clipping/OBS/Aitum/voice-decision/hotkey tests remain.
+Run `python -m unittest discover -s tests -v`. The suite includes 101 tests (two skips on headless Linux; one on Windows). Added coverage verifies real Windows DPAPI round trips and deletion, endpoint-scoped credentials, absence of plaintext passwords in settings, update selection and digest validation, incomplete/cancelled downloads, and reconnect backoff/stop behavior. The existing clipping/OBS/Aitum/voice-decision/hotkey tests remain.
 
 The Windows CI build uses PyInstaller windowed mode, checks the executable GUI subsystem, runs the packaged imports/Tk smoke test, installs the real installer, reinstalls it as an upgrade, and uninstalls while checking that separate user settings survive.
 
 Actual OBS/Aitum encoding, live mic/voice accuracy, physical Stream Deck injection and first-run model downloads still need a test on your PC. Windows installer and per-user password encryption are tested on the Windows runner; a Linux host cannot reproduce Windows desktop hardware behavior. The installer is unsigned.
 
 Teach coverage verifies selected-source and program-scene frame capture, repeated-press suppression, no accidental clip request, screenshot failure recovery, and preserving legacy custom shortcuts when adding Teach. F13 is chosen to reduce normal-key overlap; live game and overlay custom bindings are not inspected by this test suite.
+
+The complete native Tk app is exercised on Windows and in a local isolated display: all five pages, the smaller window layout, correct initial/disconnected states, readiness logs, separate save confirmations, hotkey persistence, clipboard and the teaching popup. The same smoke check runs from both the built and installed EXE.

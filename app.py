@@ -488,148 +488,8 @@ class App(tk.Tk):
             self.after(3000, self.check_updates)
 
     def build_ui(self):
-        # A scrollable form keeps the extra hotkey fields usable on 1080p/laptop screens.
-        canvas = tk.Canvas(self, highlightthickness=0)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
-        scrollbar.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-        canvas.configure(yscrollcommand=scrollbar.set)
-        outer = ttk.Frame(canvas, padding=18)
-        window = canvas.create_window((0, 0), window=outer, anchor="nw")
-        outer.bind("<Configure>", lambda event: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
-        self.form_canvas = canvas
-        self.bind("<MouseWheel>", self.scroll_form, add="+")
-        ttk.Label(outer, text="RAD DAD  /  CLIP BOT", font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        ttk.Label(outer, text='Say “Computer, clip that” → save your OBS / Aitum replay buffers.').pack(anchor="w", pady=(3, 14))
-        connection = ttk.LabelFrame(outer, text="OBS connection", padding=10)
-        connection.pack(fill="x")
-        self.host = tk.StringVar(value=self.config["host"])
-        self.port = tk.StringVar(value=str(self.config["port"]))
-        self.password = tk.StringVar()
-        for column, (label, variable, width) in enumerate([
-            ("Host", self.host, 19), ("Port", self.port, 7), ("OBS WebSocket password", self.password, 28)]):
-            ttk.Label(connection, text=label).grid(row=0, column=column, padx=5, sticky="w")
-            ttk.Entry(connection, textvariable=variable, width=width,
-                      show="•" if variable is self.password else "").grid(row=1, column=column, padx=5, sticky="w")
-        self.start_button = ttk.Button(connection, text="Connect & start bot", command=self.start_bot)
-        self.start_button.grid(row=1, column=3, padx=10)
-        self.stop_button = ttk.Button(connection, text="Disconnect", command=self.stop_bot, state="disabled")
-        self.stop_button.grid(row=1, column=4)
-        self.start_replay = tk.BooleanVar(value=self.config["start_replay"])
-        ttk.Checkbutton(connection, text="Start Replay Buffer / Backtrack if stopped", variable=self.start_replay).grid(
-            row=2, column=0, columnspan=5, pady=(8, 0), sticky="w")
-        self.vertical_enabled = tk.BooleanVar(value=self.config["vertical"])
-        ttk.Checkbutton(connection, text="Also clip Aitum Vertical (Backtrack)", variable=self.vertical_enabled).grid(
-            row=3, column=0, columnspan=2, pady=(8, 0), sticky="w")
-        dimensions = ttk.Frame(connection)
-        dimensions.grid(row=3, column=2, columnspan=3, pady=(8, 0), sticky="w")
-        ttk.Label(dimensions, text="Vertical canvas").pack(side="left")
-        self.vertical_width = tk.StringVar(value=str(self.config["vertical_width"]))
-        self.vertical_height = tk.StringVar(value=str(self.config["vertical_height"]))
-        ttk.Entry(dimensions, textvariable=self.vertical_width, width=6).pack(side="left", padx=(8, 3))
-        ttk.Label(dimensions, text="×").pack(side="left")
-        ttk.Entry(dimensions, textvariable=self.vertical_height, width=6).pack(side="left", padx=3)
-        delay_settings = ttk.Frame(connection)
-        delay_settings.grid(row=4, column=0, columnspan=5, pady=(8, 0), sticky="w")
-        ttk.Label(delay_settings, text="Play of the Game button delay").pack(side="left")
-        self.potg_delay = tk.StringVar(value=str(self.config["potg_delay"]))
-        ttk.Entry(delay_settings, textvariable=self.potg_delay, width=6).pack(side="left", padx=8)
-        ttk.Label(delay_settings, text="seconds — press at the Best Play / POTG title (25s default)").pack(side="left")
-        self.remember_password = tk.BooleanVar(value=self.config["remember_password"])
-        self.auto_connect = tk.BooleanVar(value=self.config["auto_connect"])
-        self.auto_update = tk.BooleanVar(value=self.config["auto_update"])
-        ttk.Checkbutton(connection, text="Remember password (encrypted for this Windows account)",
-                        variable=self.remember_password).grid(row=5, column=0, columnspan=5, sticky="w", pady=(8, 0))
-        ttk.Checkbutton(connection, text="Automatically connect when opened; retry if OBS is not ready",
-                        variable=self.auto_connect).grid(row=6, column=0, columnspan=5, sticky="w")
-        ttk.Checkbutton(connection, text="Download updates automatically; install after I close the bot",
-                        variable=self.auto_update).grid(row=7, column=0, columnspan=5, sticky="w")
-        maintenance = ttk.Frame(connection)
-        maintenance.grid(row=8, column=0, columnspan=5, sticky="w", pady=(6, 0))
-        ttk.Button(maintenance, text="Save connection", command=self.save_settings).pack(side="left")
-        ttk.Button(maintenance, text="Forget password", command=self.forget_password).pack(side="left", padx=6)
-        ttk.Button(maintenance, text="Check for updates", command=self.check_updates).pack(side="left")
-        ttk.Button(maintenance, text="Import old settings…", command=self.import_settings).pack(side="left", padx=6)
-        shortcuts = ttk.LabelFrame(outer, text="Stream Deck / keyboard hotkeys", padding=10)
-        shortcuts.pack(fill="x", pady=(10, 0))
-        self.hotkey_enabled = tk.BooleanVar(value=self.config["hotkey"])
-        ttk.Checkbutton(shortcuts, text="Enable global hotkeys while the bot is connected",
-                        variable=self.hotkey_enabled).grid(row=0, column=0, columnspan=4, sticky="w")
-        self.hotkey_vars, self.hotkey_status = {}, {}
-        for row, action in enumerate(("potg", "victory", "clip", "teach"), start=1):
-            ttk.Label(shortcuts, text=ACTION_TITLES[action]).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=3)
-            variable = tk.StringVar(value=self.config["hotkeys"][action])
-            self.hotkey_vars[action] = variable
-            ttk.Entry(shortcuts, textvariable=variable, width=26).grid(row=row, column=1, sticky="ew", pady=3)
-            ttk.Button(shortcuts, text="Capture…", command=lambda name=action: self.capture_hotkey(name)).grid(
-                row=row, column=2, padx=8, pady=3)
-            state = tk.StringVar(value="Connect to activate")
-            self.hotkey_status[action] = state
-            ttk.Label(shortcuts, textvariable=state, wraplength=350).grid(row=row, column=3, sticky="w")
-        shortcuts.columnconfigure(3, weight=1)
-        shortcut_controls = ttk.Frame(shortcuts)
-        shortcut_controls.grid(row=5, column=0, columnspan=4, sticky="ew", pady=(6, 0))
-        ttk.Button(shortcut_controls, text="Apply hotkeys", command=self.apply_hotkeys).pack(side="left")
-        ttk.Button(shortcut_controls, text="Reset to defaults", command=self.reset_hotkeys).pack(side="left", padx=8)
-        self.hotkey_notice = tk.StringVar(value="Capture or type a shortcut, then Apply hotkeys. Set the same combination on its Stream Deck button.")
-        ttk.Label(shortcuts, textvariable=self.hotkey_notice, wraplength=860).grid(
-            row=6, column=0, columnspan=4, sticky="w", pady=(6, 0))
-        voice = ttk.LabelFrame(outer, text="Voice command", padding=10)
-        voice.pack(fill="x", pady=10)
-        self.voice_enabled = tk.BooleanVar(value=self.config["voice"])
-        ttk.Checkbutton(voice, text="Enable microphone", variable=self.voice_enabled).grid(row=0, column=0, sticky="w")
-        self.device = tk.StringVar(value=self.config["device_name"] or "Default input")
-        self.device_combo = ttk.Combobox(voice, textvariable=self.device, state="readonly", width=48)
-        self.device_combo.grid(row=0, column=1, padx=8, sticky="w")
-        ttk.Button(voice, text="Refresh inputs", command=self.refresh_microphones).grid(row=0, column=2)
-        ttk.Label(voice, text="Spoken command").grid(row=1, column=0, pady=(8, 0), sticky="w")
-        self.phrase = tk.StringVar(value=self.config["phrase"])
-        ttk.Entry(voice, textvariable=self.phrase, width=48).grid(row=1, column=1, padx=8, pady=(8, 0), sticky="w")
-        screen = ttk.LabelFrame(outer, text="Automatic screen triggers", padding=10)
-        screen.pack(fill="x")
-        ttk.Label(screen, text="Watch OBS source / scene (blank uses the current program scene)").grid(
-            row=0, column=0, columnspan=3, sticky="w")
-        self.source = tk.StringVar(value=self.config["source"])
-        self.source_combo = ttk.Combobox(screen, textvariable=self.source, width=48)
-        self.source_combo.grid(row=1, column=0, sticky="w", pady=5)
-        self.teach_button = ttk.Button(screen, text="Capture picture & teach trigger", command=self.snapshot, state="disabled")
-        self.teach_button.grid(row=1, column=1, padx=8)
-        self.trigger_list = tk.Listbox(screen, height=4, exportselection=False)
-        self.trigger_list.grid(row=2, column=0, columnspan=2, sticky="ew")
-        ttk.Button(screen, text="Remove selected", command=self.remove_rule).grid(row=2, column=2, padx=8)
-        screen.columnconfigure(0, weight=1)
-        self.refresh_rules()
-        ttk.Label(screen, text="No game graphics are pre-trained. Teach each banner once using a live frame or a replay shown in OBS.",
-                  wraplength=850).grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        controls = ttk.Frame(outer)
-        controls.pack(fill="x", pady=10)
-        self.clip_button = ttk.Button(controls, text="Clip now", command=self.clip, state="disabled")
-        self.clip_button.pack(side="left")
-        self.potg_button = ttk.Button(controls, text="Play of the Game (delayed)",
-                                     command=lambda: self.special_clip("potg"), state="disabled")
-        self.potg_button.pack(side="left", padx=8)
-        self.victory_button = ttk.Button(controls, text="Victory Royale now",
-                                        command=lambda: self.special_clip("victory"), state="disabled")
-        self.victory_button.pack(side="left")
-        actions = ttk.Frame(outer)
-        actions.pack(fill="x", pady=(0, 8))
-        ttk.Button(actions, text="Open horizontal folder", command=self.open_folder).pack(side="left")
-        ttk.Button(actions, text="Open setup guide", command=self.open_setup).pack(side="left", padx=8)
-        ttk.Button(actions, text="Save settings", command=self.save_settings).pack(side="right")
-        self.status = tk.StringVar(value="Disconnected")
-        ttk.Label(outer, textvariable=self.status, font=("Segoe UI", 11, "bold")).pack(anchor="w")
-        self.scores = tk.StringVar(value="Screen matches will appear here.")
-        ttk.Label(outer, textvariable=self.scores, wraplength=880).pack(anchor="w", pady=(3, 6))
-        self.logs = tk.Text(outer, height=8, wrap="word", state="disabled", font=("Consolas", 10))
-        self.logs.pack(fill="both", expand=True)
-        self.last_file = None
-
-    def scroll_form(self, event):
-        if event.widget.winfo_toplevel() is self and not isinstance(event.widget, (tk.Text, tk.Listbox, ttk.Combobox)):
-            if event.delta:
-                step = -1 if event.delta > 0 else 1
-                self.form_canvas.yview_scroll(step * max(1, abs(int(event.delta / 120))), "units")
+        from ui import DashboardUI
+        self.ui = DashboardUI(self)
 
     def hotkey_values(self):
         return normalize_hotkeys({action: variable.get() for action, variable in self.hotkey_vars.items()})
@@ -683,6 +543,8 @@ class App(tk.Tk):
             messagebox.showerror("Capture hotkey", str(error), parent=self)
 
     def log(self, text):
+        if "ui" in self.__dict__:
+            self.ui.log(text)
         self.logs.configure(state="normal")
         self.logs.insert("end", f"{datetime.now():%H:%M:%S}  {text}\n")
         if int(self.logs.index("end-1c").split(".")[0]) > 500:
@@ -975,6 +837,8 @@ class App(tk.Tk):
                 kind, value = self.events.get_nowait()
             except queue.Empty:
                 break
+            if "ui" in self.__dict__:
+                self.ui.event(kind, value)
             if kind == "log":
                 self.log(value)
             elif kind == "sources":

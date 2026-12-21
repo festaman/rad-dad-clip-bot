@@ -1,16 +1,19 @@
 # Rad Dad Clip Bot
 
+
+The new interface has five sidebar pages: **Dashboard**, **Connection**, **Stream Deck**, **Screen triggers** and **Activity**. Use Dashboard for clipping, Connection for OBS/voice/update settings, Stream Deck for all four shortcuts, and Screen triggers for teaching. The XL mapping guide uses the bottom-left four keys: POTG, WIN, CLIP, TEACH. It is a guide; set matching hotkey actions in the Stream Deck app.
+
 <img src="assets/profile_logo.png" width="128" alt="Rad Dad Clip Bot logo">
 
 **Local highlight clipping for OBS Studio, Aitum Vertical, voice commands and Stream Deck.**
 
-[Download v0.7.1 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.1) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
+[Download v0.8.0 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.8.0) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
 
 **Preview status:** Automated regression checks include settings migration, Windows password encryption, update integrity and reconnection. Physical Windows hotkey capture, microphone input, OBS/Aitum and Stream Deck behavior still require a live test on your setup. Start with a test clip before streaming.
 
 ## Install on Windows
 
-1. Open [the v0.7.1 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.7.1) and download **RadDadClipBot-Setup-0.7.1.exe**.
+1. Open [the v0.8.0 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.8.0) and download **RadDadClipBot-Setup-0.8.0.exe**.
 2. Run the installer. Open **Rad Dad Clip Bot** from your desktop or Start menu. No Command Prompt or separate Python install is needed.
 3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save connection**.
 4. Configure OBS Replay Buffer and Aitum Backtrack as described below. The bot retries automatically if OBS is not ready yet. Disconnect pauses reconnecting until you connect again or reopen the app.
@@ -34,7 +37,7 @@ Passwords are encrypted by Windows DPAPI for the current Windows account and sco
 
 ## Source ZIP alternative
 
-Developers can use **Rad_Dad_Clip_Bot_v0.7.1.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
+Developers can use **Rad_Dad_Clip_Bot_v0.8.0.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
 
 A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that** or use a Stream Deck button to save both replay buffers. Start with 30 seconds; longer configured buffers are also supported.
 
@@ -67,7 +70,7 @@ Matching PNG icons are in assets/streamdeck. The bot must be connected and runni
 
 ### Change or capture a shortcut
 
-The **Stream Deck / keyboard hotkeys** panel shows the shortcut for each action and its registration status.
+The **Stream Deck** page shows the shortcut for each action and its registration status.
 
 1. Click **Capture…** beside the action. The bot pauses only its global hotkeys while this window is open.
 2. Press the new combination, release the keys, and click **Use shortcut**. **Esc** cancels and retains the previous shortcut.
@@ -113,7 +116,7 @@ The bot leaves both buffers running when disconnected. Allow the configured dura
 
 ## Upgrading
 
-Installed copies update automatically after close when enabled, or run a newer installer over the existing copy. User state stays in its separate folder. For source ZIP users, close the bot, replace application files and keep `data`, `models` and `.bot_runtime`. The three clip defaults and dependencies are unchanged; 0.7.1 adds Teach F13.
+Installed copies update automatically after close when enabled, or run a newer installer over the existing copy. User state stays in its separate folder. For source ZIP users, close the bot, replace application files and keep `data`, `models` and `.bot_runtime`. The three clip defaults and dependencies are unchanged. Teach defaults to F13, and 0.8.0 adds the new dashboard.
 
 ## Validation and limits
 
