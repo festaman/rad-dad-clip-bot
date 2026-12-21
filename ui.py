@@ -77,6 +77,9 @@ def theme(app):
     style.configure('TCheckbutton', padding=(0, 7), indicatorbackground='#303a47', indicatorforeground=ORANGE)
     style.map('TCheckbutton', background=[('active', BG)])
     style.configure('TLabelframe', background=BG, bordercolor=LINE, lightcolor=LINE, darkcolor=LINE)
+    style.configure('TNotebook', background=BG, borderwidth=0)
+    style.configure('TNotebook.Tab', background=PANEL, foreground=MUTED, padding=(18, 10))
+    style.map('TNotebook.Tab', background=[('selected', '#573a1e')], foreground=[('selected', TEXT)])
     style.configure('TLabelframe.Label', background=BG, foreground=ORANGE)
     style.configure('Vertical.TScrollbar', background='#343d49', troughcolor=BG, borderwidth=0,
                     arrowcolor=MUTED)
@@ -370,15 +373,31 @@ class DashboardUI:
         ttk.Label(parent, text='OBS source / scene (blank uses the current program scene)').pack(anchor='w')
         a.source_combo = ttk.Combobox(parent, textvariable=a.source, width=50)
         a.source_combo.pack(fill='x', pady=(8, 12))
-        a.teach_button = ttk.Button(parent, text='Capture picture & teach trigger', command=a.snapshot,
+        a.teach_button = ttk.Button(parent, text='Capture training draft', command=a.snapshot,
                                     state='disabled', style='Accent.TButton')
         a.teach_button.pack(anchor='w', pady=(0, 16))
-        self.note(parent, 'Save and reconnect after changing the watched source. Press Teach while a kill notification or banner is visible. Draw the orange box around stable lettering, then select Watch area and draw a blue box around where it appears. Name it and save. To change an existing trigger, remove it and teach it again. No game banners are pre-trained.')
-        a.trigger_list = tk.Listbox(parent, height=9, bg=PANEL, fg=TEXT, selectbackground='#573a1e',
-                                    selectforeground=TEXT, exportselection=False, relief='flat',
-                                    font=('Segoe UI', 10), highlightthickness=1, highlightbackground=LINE)
-        a.trigger_list.pack(fill='x', pady=(0, 12))
-        ttk.Button(parent, text='Remove selected trigger', command=a.remove_rule).pack(anchor='w')
+        self.note(parent, 'Press Teach / F13 during gameplay to quietly save a full OBS frame as a draft. Later, select the draft and Edit, draw the graphic and watch area, then Save & activate. Drafts never trigger clips. Active triggers can be edited or moved back to drafts. Save and reconnect after changing the watched source.')
+        a.training_tabs = ttk.Notebook(parent)
+        a.training_tabs.pack(fill='x', pady=(0, 12))
+        for attr, title in [('draft_list', 'Drafts'), ('trigger_list', 'Active')]:
+            page = ttk.Frame(a.training_tabs)
+            a.training_tabs.add(page, text=title)
+            holder = ttk.Frame(page)
+            holder.pack(fill='x')
+            widget = tk.Listbox(holder, height=8, bg=PANEL, fg=TEXT, selectbackground='#573a1e',
+                                selectforeground=TEXT, exportselection=False, relief='flat',
+                                font=('Segoe UI', 10), highlightthickness=1, highlightbackground=LINE)
+            scrollbar = ttk.Scrollbar(holder, command=widget.yview)
+            scrollbar.pack(side='right', fill='y')
+            widget.pack(side='left', fill='x', expand=True)
+            widget.configure(yscrollcommand=scrollbar.set)
+            widget.bind('<Double-Button-1>', lambda event: a.edit_training())
+            setattr(a, attr, widget)
+        buttons = ttk.Frame(parent)
+        buttons.pack(fill='x', pady=8)
+        for label, command in [('Edit selected', a.edit_training), ('Activate selected', a.activate_training),
+                               ('Move to drafts', lambda: a.activate_training(False)), ('Remove selected', a.remove_rule)]:
+            ttk.Button(buttons, text=label, command=command).pack(side='left', padx=(0, 8))
         ttk.Label(parent, textvariable=a.scores, style='Muted.TLabel', wraplength=760).pack(anchor='w', pady=16)
         a.refresh_rules()
 
@@ -497,9 +516,23 @@ def smoke_test(screenshot_dir=None):
             assert window.apply_hotkeys()
             assert window.config['hotkeys']['teach'] == 'F14'
             window.ui.show('triggers')
-            window.show_teach_window(np.random.default_rng(9).integers(0, 255, (180, 320, 3), dtype=np.uint8), 'Synthetic source')
+            frame = np.random.default_rng(9).integers(0,255,(180,320,3),dtype=np.uint8)
+            entry = window.show_teach_window(frame, 'Synthetic source')
+            window.update()
+            assert window.teach_window is None  # Capturing must never open or focus an editor.
+            assert window.trainings.get(entry['id'])['state'] == 'draft'
+            window.training_tabs.select(0)
+            window.draft_list.selection_set(0)
+            window.edit_training()
             window.update()
             assert window.teach_window.winfo_exists()
+            window.teach_window.name.set('Named draft before selecting a graphic')
+            window.teach_window.save(False)
+            assert window.trainings.get(entry['id'])['rule'] is None
+            assert window.trainings.get(entry['id'])['name'] == 'Named draft before selecting a graphic'
+            window.draft_list.selection_set(0)
+            window.edit_training()
+            window.update()
             from types import SimpleNamespace
             teacher = window.teach_window
             def draw(mode, start, end):
@@ -514,15 +547,47 @@ def smoke_test(screenshot_dir=None):
             assert teacher.search_rectangle is None
             draw('watch', (230,110), (100,20))
             teacher.name.set('Synthetic kill notification')
-            if screenshot_dir:
-                teacher.update()
-                ImageGrab.grab(xdisplay=window.winfo_screen()).crop((teacher.winfo_rootx(), teacher.winfo_rooty(),
-                    teacher.winfo_rootx()+teacher.winfo_width(), teacher.winfo_rooty()+teacher.winfo_height())).save(output / 'teach-watch-area.png')
-            teacher.save()
+            teacher.save(False)
             assert window.teach_window is None
-            assert window.config['rules'][0]['search_roi'] == [100,20,130,90]
+            assert window.trainings.active_rules() == []
+            window.training_tabs.select(0)
+            window.draft_list.selection_set(0)
+            window.activate_training()
+            assert window.trainings.active_rules()[0]['search_roi'] == [100,20,130,90]
             assert window.config['rules'][0]['roi'] == [20,20,40,24]
             assert 'watch [100, 20, 130, 90]' in window.trigger_list.get(0)
+            window.training_tabs.select(1)
+            window.trigger_list.selection_set(0)
+            window.edit_training()
+            window.update()
+            assert window.teach_window.name.get() == 'Synthetic kill notification'
+            assert window.teach_window.canvas_roi(window.teach_window.search_rectangle) == [100,20,130,90]
+            window.teach_window.name.set('Edited active notification')
+            window.teach_window.delay.set('3')
+            window.teach_window.save(True)
+            assert window.trainings.active_rules()[0]['name'] == 'Edited active notification'
+            assert window.trainings.active_rules()[0]['delay'] == 3
+            window.trigger_list.selection_set(0)
+            window.activate_training(False)
+            assert not window.trainings.active_rules()
+            assert window.draft_list.size() == 1
+            # Legacy active triggers have a crop but no full frame; keep them editable too.
+            legacy_rule = window.trainings.get(entry['id'])['rule']
+            window.trainings.import_active([legacy_rule])
+            window.training_changed('Synthetic legacy migration')
+            window.training_tabs.select(1)
+            window.trigger_list.selection_set(0)
+            window.edit_training()
+            window.update()
+            assert window.teach_window.legacy_bounds == [20,20,40,24]
+            window.teach_window.delay.set('4')
+            window.teach_window.save(True)
+            assert window.trainings.active_rules()[0]['delay'] == 4
+            window.training_tabs.select(0)
+            if screenshot_dir:
+                window.update()
+                ImageGrab.grab(xdisplay=window.winfo_screen()).crop((window.winfo_rootx(), window.winfo_rooty(),
+                    window.winfo_rootx()+window.winfo_width(), window.winfo_rooty()+window.winfo_height())).save(output / 'draft-training.png')
             window.events.put(('connected', False))
             window.poll()
             assert window.ui.values['vertical'].get() == 'Not connected'

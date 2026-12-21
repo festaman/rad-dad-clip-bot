@@ -26,6 +26,7 @@ from hotkey_capture import CaptureWindow
 from voice import Voice
 from app_paths import ROOT, STATE, DATA, MODEL, VERSION, FROZEN, UPDATE_CACHE
 from credentials import PasswordStore
+from trainings import TrainingStore
 
 DEFAULTS = {"host": "127.0.0.1", "port": 4455, "source": "", "phrase": "computer clip that",
             "device_name": "", "voice": True, "start_replay": True, "rules": [],
@@ -65,7 +66,7 @@ def migrate_settings(saved, warnings=None):
 
 
 class Engine(threading.Thread):
-    def __init__(self, config, password, microphone, events):
+    def __init__(self, config, password, microphone, events, training_store=None):
         super().__init__(daemon=True)
         self.config = copy.deepcopy(config)
         self.password, self.microphone, self.events = password, microphone, events
@@ -82,6 +83,7 @@ class Engine(threading.Thread):
         self.replay_length = None
         self.snapshot_lock = threading.Lock()
         self.snapshot_pending = False
+        self.trainings = training_store or TrainingStore(DATA)
 
     def emit(self, kind, value=None):
         self.events.put((kind, value))
@@ -128,7 +130,7 @@ class Engine(threading.Thread):
     def request_snapshot(self, source=""):
         with self.snapshot_lock:
             if self.snapshot_pending:
-                self.log("A teaching capture is already open or pending. Finish or close it before capturing another frame.")
+                self.log("A training capture is pending. Try again once the draft is saved.")
                 return False
             self.snapshot_pending = True
         self.commands.put(("snapshot", source))
@@ -303,11 +305,13 @@ class Engine(threading.Thread):
                         try:
                             source = value.strip() or self.obs.request("GetCurrentProgramScene")["currentProgramSceneName"]
                             frame = self.obs.screenshot(source)
-                            self.emit("snapshot", (frame, source))
-                            self.log(f"Teaching frame captured from OBS source: {source}.")
-                        except (ObsError, KeyError, TypeError, ValueError) as error:
-                            self.release_snapshot()
+                            draft = self.trainings.capture(frame, source)
+                            self.emit("draft_saved", draft)
+                            self.log(f"Training draft saved: {draft['name']} — edit it later in Screen triggers.")
+                        except Exception as error:
                             self.log(f"TEACH CAPTURE FAILED: {error}. Clipping remains available; try capturing again.")
+                        finally:
+                            self.release_snapshot()
                 self.confirm_events()
                 now = time.monotonic()
                 if not self.awaiting and not self.vertical_awaiting:
@@ -362,13 +366,15 @@ class Engine(threading.Thread):
 
 
 class TeachWindow(tk.Toplevel):
-    def __init__(self, parent, frame, source, on_save):
+    def __init__(self, parent, frame, source, on_save, entry=None, legacy_bounds=None):
         super().__init__(parent)
-        self.title("Teach a screen trigger")
+        self.title("Edit screen trigger training")
+        self.entry = entry or {}
+        self.legacy_bounds = legacy_bounds
         self.frame, self.source, self.on_save = frame, source, on_save
         h, w = frame.shape[:2]
         scale = min(1., min(1050, self.winfo_screenwidth()-80) / w,
-                    max(120, min(520, self.winfo_screenheight()-330)) / h)
+                    max(120, min(520, self.winfo_screenheight()-385)) / h)
         self.scale = scale
         shown = cv2.resize(frame, (round(w*scale), round(h*scale)))
         self.photo = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(shown, cv2.COLOR_BGR2RGB)))
@@ -396,9 +402,12 @@ class TeachWindow(tk.Toplevel):
         ttk.Label(self, textvariable=self.selection_info, wraplength=900).pack(padx=12, pady=7)
         settings = ttk.Frame(self, padding=10)
         settings.pack(fill="x")
-        self.name = tk.StringVar(value="COD multikill")
-        self.threshold = tk.StringVar(value="0.92")
-        self.delay = tk.StringVar(value="0")
+        initial = self.entry.get("rule") or self.entry.get("options", {})
+        self.name = tk.StringVar(value=initial.get("name", self.entry.get("name", "COD multikill")))
+        self.threshold = tk.StringVar(value=str(initial.get("threshold", .92)))
+        self.delay = tk.StringVar(value=str(initial.get("delay", 0)))
+        self.hits = tk.StringVar(value=str(initial.get("hits", 2)))
+        self.cooldown = tk.StringVar(value=str(initial.get("cooldown", 20)))
         for column, (label, variable, width) in enumerate([
             ("Trigger name", self.name, 28), ("Match threshold", self.threshold, 8),
             ("Save delay (seconds)", self.delay, 8)]):
@@ -406,7 +415,31 @@ class TeachWindow(tk.Toplevel):
             group.grid(row=0, column=column, padx=6, sticky="w")
             ttk.Label(group, text=label).pack(anchor="w")
             ttk.Entry(group, textvariable=variable, width=width).pack()
-        ttk.Button(settings, text="Save trigger", command=self.save).grid(row=0, column=3, padx=12)
+        for column, (label, variable) in enumerate([("Matching frames", self.hits), ("Cooldown (seconds)", self.cooldown)]):
+            group = ttk.Frame(settings)
+            group.grid(row=1, column=column, padx=6, pady=(8, 0), sticky="w")
+            ttk.Label(group, text=label).pack(anchor="w")
+            ttk.Entry(group, textvariable=variable, width=12).pack(anchor="w")
+        buttons = ttk.Frame(settings)
+        buttons.grid(row=0, column=3, rowspan=2, padx=12)
+        self.was_active = self.entry.get("state") == "active"
+        ttk.Button(buttons, text="Save changes" if self.was_active else "Save draft",
+                   command=lambda: self.save(self.was_active)).pack(fill="x", pady=3)
+        ttk.Button(buttons, text="Save as draft" if self.was_active else "Save & activate",
+                   command=lambda: self.save(not self.was_active)).pack(fill="x", pady=3)
+        if legacy_bounds is not None:
+            ttk.Label(self, text="Older trigger: only its original crop is available. Edit settings / watch area here; capture a new draft for a different graphic.",
+                      wraplength=900).pack(padx=12, pady=4)
+        if self.entry.get("rule"):
+            rule = self.entry["rule"]
+            x, y, w, h = rule["roi"]
+            self.rectangle = self.canvas.create_rectangle(x*scale, y*scale, (x+w)*scale, (y+h)*scale,
+                                                          outline="#ff982e", width=3)
+            if rule.get("search_roi") is not None:
+                x, y, w, h = rule["search_roi"]
+                self.search_rectangle = self.canvas.create_rectangle(x*scale, y*scale, (x+w)*scale, (y+h)*scale,
+                                                                    outline="#63c9ff", width=3, dash=(6,3))
+            self.update_selection_info()
         ttk.Label(self, text="Multikill / victory: delay 0. Best Play / Play of the Game: start at 25 seconds; test the full replay.").pack(pady=(0, 10))
         self.transient(parent)
 
@@ -454,33 +487,43 @@ class TeachWindow(tk.Toplevel):
         self.start, self.drag_rectangle = None, None
         self.update_selection_info()
 
-    def save(self):
-        if self.rectangle is None:
-            messagebox.showinfo("Select graphic", "Drag a rectangle around the graphic first.", parent=self)
-            return
+    def save(self, activate=False):
+        relative = None
         try:
+            options = dict(name=self.name.get().strip(), threshold=float(self.threshold.get()),
+                           delay=float(self.delay.get()), hits=int(self.hits.get()), cooldown=float(self.cooldown.get()))
+            Rule(options['name'], self.source, 'pending.png', [0,0,8,8], [8,8],
+                 **{key:value for key,value in options.items() if key != 'name'}).validate()
+            if self.rectangle is None:
+                if activate:
+                    raise ValueError("Draw the orange notification graphic before activating this draft.")
+                self.on_save(None, False, options)
+                self.destroy()
+                return
             x1, y1, w, h = self.canvas_roi(self.rectangle)
-            x2, y2 = x1+w, y1+h
+            if self.legacy_bounds is not None:
+                lx, ly, lw, lh = self.legacy_bounds
+                if x1 < lx or y1 < ly or x1+w > lx+lw or y1+h > ly+lh:
+                    raise ValueError("This older trigger only has its original crop. Capture a new draft to select a different graphic.")
             height, width = self.frame.shape[:2]
             search_roi = self.canvas_roi(self.search_rectangle) if self.search_rectangle is not None else None
             relative = f"templates/{uuid.uuid4().hex}.png"
-            rule = Rule(self.name.get().strip(), self.source, relative, [x1, y1, x2-x1, y2-y1],
-                        [width, height], threshold=float(self.threshold.get()), delay=float(self.delay.get()),
-                        search_roi=search_roi)
+            rule = Rule(options['name'], self.source, relative, [x1,y1,w,h], [width,height],
+                        search_roi=search_roi, **{key:value for key,value in options.items() if key != 'name'})
             rule.validate()
-            image = self.frame[y1:y2, x1:x2]
+            image = self.frame[y1:y1+h, x1:x1+w]
             if float(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).std()) < 8:
                 raise ValueError("This region is too uniform. Include distinct lettering or an icon.")
+            (DATA / 'templates').mkdir(parents=True, exist_ok=True)
             if not cv2.imwrite(str(DATA / relative), image):
                 raise OSError("Could not save the trigger image.")
-            try:
-                self.on_save(rule)
-            except Exception:
-                (DATA / relative).unlink(missing_ok=True)
-                raise
+            self.on_save(rule, activate, options)
+            relative = None  # Ownership transfers only after a successful durable save.
             self.destroy()
         except Exception as error:
-            messagebox.showerror("Cannot save trigger", str(error), parent=self)
+            if relative is not None:
+                (DATA / relative).unlink(missing_ok=True)
+            messagebox.showerror("Cannot save training", str(error), parent=self)
 
 
 class App(tk.Tk):
@@ -499,6 +542,9 @@ class App(tk.Tk):
                                                settings_warnings)
             except (OSError, TypeError, ValueError):
                 messagebox.showwarning("Settings", "Saved settings could not be read. Defaults were loaded.")
+        self.trainings = TrainingStore(DATA)
+        self.trainings.initialize(self.config["rules"])
+        self.config["rules"] = self.trainings.active_rules()
         logo = ROOT / "assets" / "profile_logo.png"
         if logo.exists():
             try:
@@ -668,7 +714,7 @@ class App(tk.Tk):
         self.stop_button.configure(state="normal")
         self.status.set("Connecting…")
         self.connected = False
-        self.engine = Engine(self.config, self.password.get(), self.microphones.get(self.device.get()), self.events)
+        self.engine = Engine(self.config, self.password.get(), self.microphones.get(self.device.get()), self.events, training_store=self.trainings)
         self.engine.start()
 
     def stop_bot(self):
@@ -791,6 +837,7 @@ class App(tk.Tk):
                 if source_image != destination.resolve():
                     shutil.copy2(source_image, destination)
             save_json(current, config)
+            self.trainings.import_active(config['rules'])
             self.auto_retry = False
             messagebox.showinfo("Imported", "Settings imported. Close and reopen the bot, then enter the OBS password once and click Save connection.", parent=self)
         except Exception as error:
@@ -801,28 +848,62 @@ class App(tk.Tk):
             self.engine.request_snapshot(self.source.get())
 
     def show_teach_window(self, frame, source):
-        engine = self.engine
+        # Keep callers compatible, but a capture now becomes a quiet saved draft.
+        entry = self.trainings.capture(frame, source)
+        self.refresh_rules()
+        self.log(f"Training draft saved: {entry['name']}.")
+        return entry
+
+    def selected_training(self):
+        state = 'draft' if self.training_tabs.index('current') == 0 else 'active'
+        widget = self.draft_list if state == 'draft' else self.trigger_list
+        selection = widget.curselection()
+        if not selection:
+            return None
+        identities = self.training_ids[state]
+        if selection[0] >= len(identities):
+            return None
+        return self.trainings.get(identities[selection[0]])
+
+    def edit_training(self):
         if self.teach_window and self.teach_window.winfo_exists():
             self.teach_window.lift()
-            if engine:
-                engine.release_snapshot()
             return
         try:
-            self.deiconify()
-            window = TeachWindow(self, frame, source, self.add_rule)
+            entry = self.selected_training()
+            if not entry:
+                return
+            frame, legacy_bounds = self.trainings.image(entry)
+            def saved(rule, active, options):
+                self.trainings.save(entry['id'], entry['revision'], rule, active, options)
+                self.training_changed('Training saved as ' + ('active' if active else 'draft') + ': ' + options['name'])
+            window = TeachWindow(self, frame, entry['source'], saved, entry=entry, legacy_bounds=legacy_bounds)
             self.teach_window = window
-            def closed(event):
-                if event.widget is window:
-                    self.teach_window = None
-                    if engine:
-                        engine.release_snapshot()
-            window.bind("<Destroy>", closed, add="+")
+            window.bind('<Destroy>', lambda event: setattr(self, 'teach_window', None) if event.widget is window else None, add='+')
             window.lift()
-            window.focus_force()
-        except Exception:
-            if engine:
-                engine.release_snapshot()
-            raise
+        except Exception as error:
+            messagebox.showerror('Edit training', str(error), parent=self)
+
+    def training_changed(self, message):
+        self.config['rules'] = self.trainings.active_rules()
+        self.refresh_rules()
+        try:
+            save_json(DATA / 'settings.json', self.config)
+        except OSError as error:
+            self.log(f'Training library is saved, but the settings mirror could not be updated: {error}')
+        if self.engine and self.engine.is_alive():
+            self.engine.commands.put(('reload', self.config['rules']))
+        self.log(message)
+
+    def activate_training(self, active=True):
+        try:
+            entry = self.selected_training()
+            if entry is None:
+                return
+            self.trainings.set_active(entry['id'], entry['revision'], active)
+            self.training_changed(('Activated: ' if active else 'Moved to drafts: ') + entry['name'])
+        except Exception as error:
+            messagebox.showerror('Training status', str(error), parent=self)
 
     def clip(self):
         if self.engine and self.engine.is_alive():
@@ -836,41 +917,34 @@ class App(tk.Tk):
         import webbrowser
         webbrowser.open((ROOT / "START_HERE.html").as_uri())
 
-    def add_rule(self, rule):
-        if any(item["name"].casefold() == rule.name.casefold() for item in self.config["rules"]):
-            raise ValueError("Choose a different name; that trigger already exists.")
-        candidate = copy.deepcopy(self.config)
-        candidate["rules"].append(asdict(rule))
-        save_json(DATA / "settings.json", candidate)
-        self.config = candidate
-        self.refresh_rules()
-        if self.engine and self.engine.is_alive():
-            self.engine.commands.put(("reload", self.config["rules"]))
-        self.log(f"Taught screen trigger: {rule.name}.")
-
     def remove_rule(self):
-        selection = self.trigger_list.curselection()
-        if not selection:
-            return
-        candidate = copy.deepcopy(self.config)
-        item = candidate["rules"].pop(selection[0])
         try:
-            save_json(DATA / "settings.json", candidate)
-        except OSError as error:
-            messagebox.showerror("Cannot remove trigger", str(error), parent=self)
-            return
-        self.config = candidate
-        self.refresh_rules()
-        if self.engine and self.engine.is_alive():
-            self.engine.commands.put(("reload", self.config["rules"]))
-        self.log(f'Removed trigger: {item["name"]}.')
+            entry = self.selected_training()
+            if entry is None:
+                return
+            self.trainings.remove(entry['id'], entry['revision'])
+            self.training_changed('Removed training: ' + entry['name'])
+        except Exception as error:
+            messagebox.showerror('Remove training', str(error), parent=self)
 
     def refresh_rules(self):
-        self.trigger_list.delete(0, "end")
-        for rule in self.config["rules"]:
-            area = rule.get("search_roi")
-            watch = f"watch {area}" if area is not None else "watch near graphic"
-            self.trigger_list.insert("end", f'{rule["name"]}  |  delay {rule["delay"]:g}s  |  {watch}  |  {rule["source"]}')
+        self.training_ids = {'draft': [], 'active': []}
+        self.trigger_list.delete(0, 'end')
+        self.draft_list.delete(0, 'end')
+        for entry in self.trainings.entries():
+            state = entry['state']
+            self.training_ids[state].append(entry['id'])
+            widget = self.draft_list if state == 'draft' else self.trigger_list
+            rule = entry.get('rule')
+            if rule:
+                area = rule.get('search_roi')
+                watch = f'watch {area}' if area is not None else 'watch near graphic'
+                detail = f"delay {rule['delay']:g}s | {watch}"
+            else:
+                detail = 'captured frame — needs a graphic selection'
+            widget.insert('end', f"{entry['name']} | {detail} | {entry['source']}")
+        self.training_tabs.tab(0, text=f"Drafts ({len(self.training_ids['draft'])})")
+        self.training_tabs.tab(1, text=f"Active ({len(self.training_ids['active'])})")
 
     def open_folder(self):
         if not self.last_file:
@@ -909,9 +983,8 @@ class App(tk.Tk):
             elif kind == "hotkey_status":
                 action, label, state = value
                 self.hotkey_status[action].set(f"{state}: {label}")
-            elif kind == "snapshot":
-                frame, source = value
-                self.show_teach_window(frame, source)
+            elif kind == "draft_saved":
+                self.refresh_rules()
             elif kind == "scores":
                 self.scores.set(value or "Screen sources are currently off program.")
             elif kind == "saved":
@@ -937,8 +1010,8 @@ class App(tk.Tk):
             self.capture_window.cancel()
             return
         pending = self.engine and self.engine.is_alive() and (
-            self.engine.awaiting or self.engine.vertical_awaiting or self.engine.scheduler.jobs)
-        if pending and not messagebox.askyesno("Pending clips", "A clip is pending. Close the bot and cancel pending clips?", parent=self):
+            self.engine.awaiting or self.engine.vertical_awaiting or self.engine.scheduler.jobs or self.engine.snapshot_pending)
+        if pending and not messagebox.askyesno("Pending capture", "A clip or training capture is pending. Close the bot and cancel pending work?", parent=self):
             return
         if self.engine:
             self.engine.stop_event.set()

@@ -1,3 +1,13 @@
+# Version 0.9.0
+
+- Teach saves a full OBS frame straight to a draft without opening an editor or stealing focus.
+- Added Drafts and Active tabs, editable saved trainings, activation and moving active rules back to drafts.
+- Store full frames, source, capture time and stable IDs; persist edits and states across restarts.
+- Added name, threshold, delay, matching-frame and cooldown editing plus restored graphic/watch boxes.
+- Migrate older triggers as active and allow their saved crops/settings to be edited; require a new capture for graphic selections beyond old crops.
+- Added atomic metadata updates, capture rollback, thread locking, stale-editor protection and recoverable removed-record archives.
+- Added persistence, failure, concurrency, migration and activation tests; expanded the native packaged UI lifecycle smoke check.
+
 # Version 0.8.1
 
 - Added a separate blue watch-area rectangle alongside the orange notification graphic in the teaching window.

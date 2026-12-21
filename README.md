@@ -7,13 +7,13 @@ The new interface has five sidebar pages: **Dashboard**, **Connection**, **Strea
 
 **Local highlight clipping for OBS Studio, Aitum Vertical, voice commands and Stream Deck.**
 
-[Download v0.8.1 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.8.1) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
+[Download v0.9.0 preview](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.9.0) · [Setup instructions](OBS_AND_STREAM_DECK_SETUP.md) · [Report a bug](https://github.com/festaman/rad-dad-clip-bot/issues)
 
 **Preview status:** Automated regression checks include settings migration, Windows password encryption, update integrity and reconnection. Physical Windows hotkey capture, microphone input, OBS/Aitum and Stream Deck behavior still require a live test on your setup. Start with a test clip before streaming.
 
 ## Install on Windows
 
-1. Open [the v0.8.1 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.8.1) and download **RadDadClipBot-Setup-0.8.1.exe**.
+1. Open [the v0.9.0 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.9.0) and download **RadDadClipBot-Setup-0.9.0.exe**.
 2. Run the installer. Open **Rad Dad Clip Bot** from your desktop or Start menu. No Command Prompt or separate Python install is needed.
 3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save connection**.
 4. Configure OBS Replay Buffer and Aitum Backtrack as described below. The bot retries automatically if OBS is not ready yet. Disconnect pauses reconnecting until you connect again or reopen the app.
@@ -37,7 +37,7 @@ Passwords are encrypted by Windows DPAPI for the current Windows account and sco
 
 ## Source ZIP alternative
 
-Developers can use **Rad_Dad_Clip_Bot_v0.8.1.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
+Developers can use **Rad_Dad_Clip_Bot_v0.9.0.zip** instead. It needs standard 64-bit Python 3.12. Run **SETUP_AND_START.bat** once. Later, **START.vbs** opens the bot without a console; the BAT launchers remain for setup/diagnostics. Automatic installer updates are available in the installed EXE edition.
 
 A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that** or use a Stream Deck button to save both replay buffers. Start with 30 seconds; longer configured buffers are also supported.
 
@@ -64,7 +64,7 @@ Use one **System → Hotkey** action per button. The bot supplies the delay.
 | Play of the Game / Best Play | Ctrl + Alt + F11 | Press when the title appears; wait **25 seconds**, then save both buffers |
 | Victory Royale | Ctrl + Alt + F9 | Save both buffers immediately |
 | Clip / Multikill / Killstreak | Ctrl + Alt + F10 | Save both buffers immediately |
-| Teach screen trigger | F13 | Capture an OBS frame and open the teaching window |
+| Teach screen trigger | F13 | Quietly save a full OBS frame as a draft |
 
 Matching PNG icons are in assets/streamdeck. The bot must be connected and running on the OBS/Stream Deck PC. Reserve these shortcuts for the bot; direct OBS/Aitum save hotkeys should use different combinations.
 
@@ -89,24 +89,19 @@ This is a fixed timer, not replay-end recognition. Test your actual game/mode. A
 
 Repeated POTG presses while the timer is pending keep the first deadline. Voice, Victory Royale and Clip still request immediate saves. An already-in-flight save can delay a later request until confirmation or timeout.
 
-## Automatic game indicators
+## Draft training and automatic game indicators
 
-**Kill-notification watch areas:** in the teaching window, draw the orange **Notification graphic** box around stable lettering (such as KILL / DOUBLE KILL) or a medal. Select **Watch area (blue)** and draw the larger notification panel where that graphic may appear. The graphic must fit fully inside the blue area to match; identical graphics elsewhere are ignored. Name and save the trigger. Delay 0 is typical for kill notifications. Avoid changing player names, scores and moving backgrounds in the orange box. Existing match thresholds, consecutive-frame checks and cooldowns still apply.
+Press **Teach / F13** or **Screen triggers → Capture training draft** while the notification is visible. The bot saves a full local OBS frame as a draft without opening an editor, changing focus or saving a video clip. Each completed press creates another saved draft. If a capture is still pending, wait for its saved confirmation before pressing again.
 
-**Reset watch area** returns to the original near-graphic search. Old triggers retain that original behavior automatically. To change an existing trigger, remove it and teach it again.
+Later, open **Screen triggers → Drafts**, select a capture and click **Edit selected**. Draw the orange box around stable lettering or a medal; choose **Watch area (blue)** and draw where it can appear. Matching graphics must fit fully inside that blue area. Set name, threshold, delay, matching frames and cooldown. **Save draft** leaves it inactive; **Save & activate** makes it an automatic trigger. You can name and save a draft before selecting its graphic, but activation needs a valid graphic.
 
-**Teach from Stream Deck:** add System → Hotkey, open its dropdown, choose F-keys → F13 and title it TEACH. Match the bot’s Teach field if it displays a different key. F13 reduces overlap with normal controls; check custom game and overlay bindings. Existing F10/F11 clip defaults can still trigger COD mute bindings unless cleared or remapped.
+In **Active**, select a trigger and **Edit selected** to change its boxes or settings. **Save changes** keeps it active. **Move to drafts** pauses detection while retaining the training. Editing works without OBS when the saved frame is available. Closing an editor without saving leaves the existing training unchanged.
 
-No COD/Fortnite banners are pre-trained. Connect, select the live OBS Game Capture source, press the Teach shortcut (or click **Capture picture & teach trigger**), and box distinctive text or an icon.
+Older triggers migrate as active. They only have their original crop; the editor shows it in its old location with an explicit notice. Change settings or watch areas there, or capture a new draft for a different graphic outside the original crop. Stable IDs and revisions prevent stale editor windows from overwriting subsequent changes.
 
-- COD multikill/killstreak medals: teach each desired medal with delay 0.
-- COD Best Play / Play of the Game: teach its opening title; start with delay 25, then test the full replay.
-- Fortnite Victory Royale: teach the stable victory banner with delay 0.
-- Fortnite multikill counting is not included. It needs a separate reliable elimination-counter detector.
+No COD/Fortnite banners are pre-trained. Use stable KILL / DOUBLE KILL labels, medals, Best Play titles or Victory Royale banners; leave changing player names and scores outside the graphic. Suggested delay: 0 for kill/victory notifications; start at 25 for Best Play, then test the entire replay. This is image-template matching, not kill-feed interpretation or an elimination counter. Match thresholds, matching-frame requirements and cooldowns still apply.
 
-Capture uses the selected OBS source, or the current program scene if blank. Repeated Teach presses are ignored until the window closes. Teaching does not save a clip.
-
-This uses local template matching, not semantic video understanding or OCR. Start at threshold 0.92 and test both matching events and ordinary gameplay. Changes in resolution, HUD scale, source or layout can require re-teaching.
+Training data is stored in `data/trainings.json`, full frames in `data/training_frames`, and crops in `data/templates`. Back up the whole data folder. The installed app keeps it under `%LOCALAPPDATA%\RadDadClipBot`. Old-ZIP settings import retains drafts, moves previous active entries to drafts, and imports old rules as active. Removed entries are archived in `data/training_archive`; images remain local.
 
 ## Where clips go and how success is confirmed
 

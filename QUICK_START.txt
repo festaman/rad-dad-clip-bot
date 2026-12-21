@@ -3,7 +3,7 @@ Stream Deck = shortcuts; Screen triggers = teaching; Activity = full log.
 XL guide: bottom-left four keys are POTG, WIN, CLIP, TEACH.
 
 WINDOWS INSTALLER (recommended)
-Run RadDadClipBot-Setup-0.8.1.exe once. Use the desktop or Start menu shortcut.
+Run RadDadClipBot-Setup-0.9.0.exe once. Use the desktop or Start menu shortcut.
 Enter the OBS password once and click Save connection. Remember password,
 auto-connect and automatic updates are enabled by default. Password storage
 uses Windows encryption for your account. Updates apply after closing the bot.
@@ -11,7 +11,7 @@ For an old ZIP install, Import old settings, choose data/settings.json, reopen.
 First-run speech-model download is automatic; manual clips work during download.
 
 SOURCE ZIP ALTERNATIVE / OBS SETUP
-RAD DAD CLIP BOT 0.8.1 — START HERE
+RAD DAD CLIP BOT 0.9.0 — START HERE
 
 Open START_HERE.html for the illustrated setup and Stream Deck instructions.
 
@@ -31,7 +31,7 @@ POTG / BEST PLAY: Ctrl + Alt + F11. Press at title, wait 25 seconds, save both b
 VICTORY ROYALE: Ctrl + Alt + F9. Save both immediately.
 CLIP / MULTIKILL / KILLSTREAK: Ctrl + Alt + F10. Save both immediately.
 TEACH SCREEN TRIGGER: F13. In the Hotkey dropdown choose F-keys > F13.
-Press with a banner visible to open teaching; draw its box, name it and save.
+Press with a banner visible to save a draft; edit and activate it later.
 Match the Teach field if migration chose another key to avoid your custom mappings.
 Icons: assets/streamdeck/potg.png, victory.png and clip30.png
 The bot supplies the delay. Keep it connected on the same Windows PC as OBS/Stream Deck.
@@ -59,13 +59,23 @@ A long replay plus five seconds of reaction may not fit a 30-second buffer.
 
 Later launches: START.bat
 Setup check: CHECK_SETUP.bat
-Automatic screen banners: teach each one with Capture picture & teach trigger.
+Automatic screen banners: capture drafts, then Edit selected and Save & activate.
 Multikill/victory delay 0. Best Play/POTG start at delay 25.
 No pre-trained game banners or Fortnite multikill counter are included.
 
 KILL NOTIFICATION WATCH AREAS:
-Press Teach with the notification visible. Draw orange around its stable label or medal.
+Press Teach with the notification visible to save a draft; later choose Edit selected.
+Draw orange around its stable label or medal.
 Select Watch area (blue) and draw where it may appear, then name it and save.
 Identical graphics outside the blue area are ignored. Delay 0 is typical for kills.
 Reset watch area restores the original near-graphic search. Old triggers keep that behavior.
-Remove and re-teach an existing trigger to change its area. Leave changing player names out.
+Use Edit selected to change its area. Leave changing player names out.
+
+NEW DRAFT WORKFLOW (0.9):
+Teach / F13 quietly saves the full OBS frame to Drafts. No editor opens during play.
+Later: Screen triggers > Drafts > select capture > Edit selected.
+Orange = notification graphic; blue = watch area. Save draft or Save & activate.
+Active > Edit selected lets you change saved boxes/settings; Save changes keeps it active.
+Move to drafts pauses it. Full frames and edits survive restart; drafts never detect.
+Back up the whole data folder to keep trainings.json, training_frames and templates.
+Older crop-only triggers can edit settings/watch areas; recapture for a different graphic.

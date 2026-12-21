@@ -1,3 +1,5 @@
+import tempfile
+from pathlib import Path
 import copy
 import queue
 import threading
@@ -55,7 +57,9 @@ class TeachHotkey(unittest.TestCase):
                 def screenshot(self, source):
                     self.sources.append(source)
                     return frame
-            with patch("app.Obs", Obs):
+            with tempfile.TemporaryDirectory() as directory, patch("app.DATA", Path(directory)), patch("app.Obs", Obs):
+                from trainings import TrainingStore
+                engine.trainings = TrainingStore(directory)
                 engine.hotkey_trigger("teach")
                 engine.start()
                 try:
@@ -63,14 +67,27 @@ class TeachHotkey(unittest.TestCase):
                     found = None
                     while time.monotonic()<deadline:
                         kind, value = engine.events.get(timeout=2)
-                        if kind == "snapshot":
+                        if kind == "draft_saved":
                             found = value; break
                     self.assertIsNotNone(found)
-                    self.assertIs(found[0], frame)
-                    self.assertEqual(found[1], selected or "Live Scene")
+                    self.assertEqual(found['state'], 'draft')
+                    self.assertEqual(found['source'], selected or "Live Scene")
+                    np.testing.assert_array_equal(engine.trainings.image(found)[0], frame)
                     self.assertEqual(engine.obs.sources, [selected or "Live Scene"])
-                    self.assertTrue(engine.snapshot_pending)
+                    deadline = time.monotonic()+1
+                    while engine.snapshot_pending and time.monotonic()<deadline:
+                        time.sleep(.01)
+                    self.assertFalse(engine.snapshot_pending)
                     self.assertEqual(engine.scheduler.jobs, [])
+                    engine.hotkey_trigger('teach')
+                    while time.monotonic() < deadline + 2:
+                        kind, value = engine.events.get(timeout=2)
+                        if kind == 'draft_saved':
+                            self.assertNotEqual(value['id'], found['id'])
+                            break
+                    else:
+                        self.fail('A second capture must not require closing an editor')
+                    self.assertEqual(len(engine.trainings.entries()), 2)
                 finally:
                     engine.stop_event.set();engine.join(timeout=2)
 
@@ -90,7 +107,7 @@ class TeachHotkey(unittest.TestCase):
             def screenshot(self, source):
                 failed.set()
                 raise ObsError("Synthetic screenshot failure")
-        with patch("app.Obs", Obs):
+        with tempfile.TemporaryDirectory() as directory, patch("app.DATA", Path(directory)), patch("app.Obs", Obs):
             engine.hotkey_trigger("teach");engine.start()
             try:
                 self.assertTrue(failed.wait(2))

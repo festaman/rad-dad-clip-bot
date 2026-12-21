@@ -40,7 +40,7 @@ In the Stream Deck app, find **System** in the action list. Drag **Hotkey** onto
 | POTG / BEST PLAY | Ctrl + Alt + F11 | When the replay title appears | Wait 25 seconds; save both buffers | assets/streamdeck/potg.png |
 | VICTORY ROYALE | Ctrl + Alt + F9 | At the win banner | Save both buffers immediately | assets/streamdeck/victory.png |
 | CLIP | Ctrl + Alt + F10 | After a multikill, streak or other good moment | Save both buffers immediately | assets/streamdeck/clip30.png |
-| TEACH | F13 | While a target banner is visible | Capture an OBS frame and open teaching | Set title TEACH |
+| TEACH | F13 | While a target banner is visible | Quietly save a full OBS frame as a draft | Set title TEACH |
 
 Repeat the System → Hotkey action for the other keys. Use the included PNG as each key's image through the key icon's file/image control. The artwork already includes its title, so you may leave the title field blank for a clean display.
 
@@ -72,19 +72,15 @@ Repeated POTG presses keep the original deadline. Other immediate triggers can s
 
 For TEACH, open the Stream Deck Hotkey dropdown and choose F-keys → F13. Match the bot’s displayed key if it differs. F13 reduces normal-key overlap; check custom game/overlay bindings. The existing F10/F11 clip shortcuts can still trigger COD mute bindings unless those are cleared or remapped.
 
-## 7. Teach automatic indicators
+## 7. Capture drafts, edit and activate
 
-Connect and select the live OBS game capture source. Show an actual banner or play representative footage in that same source/scene and resolution. Press the Teach shortcut (F13 by default) or click Capture picture & teach trigger, draw the orange Notification graphic box around stable distinctive lettering. Select Watch area (blue), draw where that notification may appear, then name it and save.
+Connect and choose your OBS game source. Press Teach / F13 or **Capture training draft** while a banner is visible. The full frame is saved as a draft without opening an editor during gameplay. Drafts are inactive and survive restarts.
 
-- Double/triple/multikill and killstreak medals: delay 0.
-- Best Play / Play of the Game opening title: start with delay 25.
-- Victory Royale: delay 0.
-- Start at match threshold 0.92, then test positive events and normal gameplay.
-- Fortnite elimination-counter multikill counting is not included.
+Later, open **Screen triggers → Drafts**, select it and **Edit selected**. Box stable lettering or a medal in orange, then choose Watch area and draw the blue notification panel. Save draft to review later, or Save & activate to enable detection. Set delay 0 for kill/victory notifications; start at 25 for Best Play and test the full replay.
 
-If no source is selected, capture uses the current program scene. Repeated Teach presses are ignored while capturing or teaching; closing the window re-enables capture. Teaching does not save a clip.
+Saved active entries can also be edited: select them in Active, edit boxes/settings and Save changes. Move to drafts pauses them. Full saved captures support editing offline. Older triggers keep only their old crop: edit settings/watch areas, or capture a new draft to select a different graphic.
 
-Templates depend on source, aspect ratio, HUD scale and composition. Retune after those change. Automatic screen rules have their own delays, separate from the dedicated POTG button field.
+Threshold, matching frames and cooldown are editable too. Defaults remain .92, 2 frames and 20 seconds. No game graphics are pre-trained; changing kill-feed names and elimination counting are not interpreted. Changes in HUD scale/layout may require a new capture.
 
 ## 8. Find the files
 
@@ -104,4 +100,4 @@ OBS and Aitum own their encoders, layouts and audio settings. The bot reports co
 
 The automated checks do not replace these live Windows/OBS/Aitum/microphone tests.
 
-Watch areas are saved per trigger. Matching graphics outside the blue area are ignored. Reset watch area returns to searching near the orange graphic, which is also the behavior preserved for old triggers. Remove and re-teach an existing trigger to change its area. Use stable KILL / DOUBLE KILL text or medals; changing kill-feed names are not interpreted or counted.
+Watch areas are saved per trigger. Matching graphics outside the blue area are ignored. Reset watch area returns to searching near the orange graphic, which is also the behavior preserved for old triggers. Use Edit selected to change an existing training. Use stable KILL / DOUBLE KILL text or medals; changing kill-feed names are not interpreted or counted.
