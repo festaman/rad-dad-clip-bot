@@ -15,7 +15,7 @@ The new interface has five sidebar pages: **Dashboard**, **Connection**, **Strea
 
 1. Open [the v0.9.0 release](https://github.com/festaman/rad-dad-clip-bot/releases/tag/v0.9.0) and download **RadDadClipBot-Setup-0.9.0.exe**.
 2. Run the installer. Open **Rad Dad Clip Bot** from your desktop or Start menu. No Command Prompt or separate Python install is needed.
-3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save connection**.
+3. Enter your OBS host, port and WebSocket password. Leave **Remember password** and **Automatically connect** enabled, then click **Save preferences**.
 4. Configure OBS Replay Buffer and Aitum Backtrack as described below. The bot retries automatically if OBS is not ready yet. Disconnect pauses reconnecting until you connect again or reopen the app.
 
 The installer uses `%LOCALAPPDATA%\Programs\RadDadClipBot`. Settings, templates, encrypted passwords, models and downloads are separate in `%LOCALAPPDATA%\RadDadClipBot`. Uninstall removes the app and shortcuts; it keeps your personal settings and model.
@@ -45,7 +45,7 @@ A Windows companion for OBS Studio and Aitum Vertical. Say **Computer, clip that
 
 ## OBS and source setup
 
-1. Extract the complete folder into a writable folder such as Documents/RadDadClipBot.
+1. For the source ZIP only, extract the complete folder into a writable folder such as Documents/RadDadClipBot. Installer users can skip extraction.
 2. Set OBS Replay Buffer and Aitum Backtrack to **30 seconds** each for the first test, and choose their save folders. To change clip length, change both durations, restart both buffers, and reconnect. Let the new duration fill before testing.
 3. Enable the authenticated OBS WebSocket server under Tools. Use port 4455 unless you changed it.
 4. Run **SETUP_AND_START.bat** once. Keep your newer Python installed. Setup finds compatible 64-bit Python 3.12; if needed and the Python install manager is available, it adds 3.12 alongside your existing version.

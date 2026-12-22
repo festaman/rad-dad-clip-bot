@@ -1,81 +1,77 @@
-NEW INTERFACE: Dashboard = clipping; Connection = OBS, voice, updates;
-Stream Deck = shortcuts; Screen triggers = teaching; Activity = full log.
-XL guide: bottom-left four keys are POTG, WIN, CLIP, TEACH.
+RAD DAD CLIP BOT 0.9.0 — QUICK START
 
 WINDOWS INSTALLER (recommended)
-Run RadDadClipBot-Setup-0.9.0.exe once. Use the desktop or Start menu shortcut.
-Enter the OBS password once and click Save connection. Remember password,
-auto-connect and automatic updates are enabled by default. Password storage
-uses Windows encryption for your account. Updates apply after closing the bot.
-For an old ZIP install, Import old settings, choose data/settings.json, reopen.
-First-run speech-model download is automatic; manual clips work during download.
+Run RadDadClipBot-Setup-0.9.0.exe once, then use the desktop or Start menu shortcut.
+No separate Python or Command Prompt setup is needed.
 
-SOURCE ZIP ALTERNATIVE / OBS SETUP
-RAD DAD CLIP BOT 0.9.0 — START HERE
+OBS AND AITUM
+1. In OBS Settings > Output, enable Replay Buffer. Start with 30 seconds.
+2. Choose the horizontal Recording Path and verify game/microphone recording tracks.
+3. In Aitum Vertical > Backtrack, enable it, choose a save folder and match its duration.
+4. Restart both buffers after changing duration; allow the buffers to fill before testing.
+5. OBS Tools > WebSocket Server Settings: enable server and authentication. Port 4455 is usual.
 
-Open START_HERE.html for the illustrated setup and Stream Deck instructions.
+CONNECT THE BOT
+Open Connection. Use 127.0.0.1 for OBS on this PC and enter its port/password.
+Choose your microphone, vertical dimensions (usually 1080 x 1920), and POTG delay (25s default).
+Remember password, auto-connect and automatic updates are enabled by default.
+Click Save preferences, then Connect to OBS in the top bar.
+Check Activity for VERTICAL READY / HOTKEY READY and microphone listening status.
+First-run model download is automatic; manual clips work while it downloads.
+For an old ZIP install, use Import old settings to choose data/settings.json, then reopen.
 
-1. Extract the entire ZIP into a writable folder. Run from the extracted folder.
-2. In OBS Settings > Output, enable Replay Buffer and set its time to 30 seconds.
-3. In Aitum Vertical > Backtrack, enable it, set duration to 30 seconds and pick a folder.
-   Restart both buffers after changing their durations.
-4. OBS Tools > WebSocket Server Settings: enable server + authentication. Default port 4455.
-5. Run SETUP_AND_START.bat once. Keep the window open while setup downloads packages/model.
-   Keep your newer Python. Setup will select/add compatible 64-bit Python 3.12 when possible.
-6. Enter the OBS password, select your Focusrite/Solo microphone, and enter Aitum dimensions.
-7. Connect, wait 30 seconds, then say: Computer, clip that
-8. Confirm SAVED HORIZONTAL and SAVED VERTICAL and play both files.
+WHERE TO FIND THINGS
+Dashboard: clipping buttons and status cards.
+Connection: OBS, capture, voice and update preferences.
+Stream Deck: all four shortcuts and Capture controls.
+Screen triggers: Drafts, Active and saved training editors.
+Activity: full log and Copy log.
 
-STREAM DECK: one System > Hotkey action for each button.
-POTG / BEST PLAY: Ctrl + Alt + F11. Press at title, wait 25 seconds, save both buffers.
-VICTORY ROYALE: Ctrl + Alt + F9. Save both immediately.
-CLIP / MULTIKILL / KILLSTREAK: Ctrl + Alt + F10. Save both immediately.
-TEACH SCREEN TRIGGER: F13. In the Hotkey dropdown choose F-keys > F13.
-Press with a banner visible to save a draft; edit and activate it later.
-Match the Teach field if migration chose another key to avoid your custom mappings.
-Icons: assets/streamdeck/potg.png, victory.png and clip30.png
-The bot supplies the delay. Keep it connected on the same Windows PC as OBS/Stream Deck.
+STREAM DECK XL — BOTTOM-LEFT FOUR KEYS
+Use one System > Hotkey action per key; the bot supplies the delay.
+POTG: Ctrl+Alt+F11. Press at the replay title; wait 25 seconds, then save both buffers.
+WIN: Ctrl+Alt+F9. Save both enabled layouts immediately.
+CLIP: Ctrl+Alt+F10. Save both enabled layouts immediately.
+TEACH: F13. Quietly save a full OBS frame to Drafts; no editor opens or video clip is saved.
+For F13: open the Stream Deck Hotkey dropdown > F-keys > F13.
+Match the exact shortcut displayed in the bot if you customized it.
+Existing icons: assets/streamdeck/potg.png, victory.png, clip30.png (artwork says CLIP).
+F10/F11 can activate COD mute controls; clear those game bindings or remap both apps.
 
-CHANGE HOTKEYS IN THE BOT:
-Capture... > press the combination > release it > Use shortcut > Apply hotkeys.
-Or type the combination into its field and Apply hotkeys. Look for Ready on each row.
-Esc cancels capture. Reset to defaults fills the original shortcuts; Apply to save.
-Set each Stream Deck System > Hotkey to the same combination shown in the bot.
-The three clip defaults remain unchanged; Teach adds F13. Settings persist across launches.
-F12, Windows-key combinations and duplicate shortcuts are not supported.
+CHANGE HOTKEYS
+In the bot's Stream Deck page: Capture > press shortcut > release > Use shortcut > Apply hotkeys.
+Or type the combination into its field. Esc cancels capture. Reset defaults needs Apply to save.
+Use the matching System > Hotkey action in Stream Deck. F12, Windows-key and duplicate shortcuts
+are not supported. Changes persist and can apply while connected.
 
-CHANGING CLIP LENGTH:
-Set both OBS Replay Buffer and Aitum Backtrack to the desired duration.
-Restart both buffers, reconnect the bot and let them fill. Longer buffers work in 0.6.
-POTG still waits 25 seconds; a larger buffer adds more footage before the button press.
+DRAFT TRAINING AND EDITING
+1. Press Teach while a kill notification/banner is visible. The full frame is saved locally to Drafts.
+2. Later: Screen triggers > Drafts > select capture > Edit selected.
+3. Draw orange around stable lettering or a medal. Leave changing player names and scores out.
+4. Choose Watch area (blue) and draw where the graphic may appear. Only that area is matched.
+5. Set name, threshold, delay, matching frames and cooldown. Defaults: .92, 0s, 2 frames, 20s.
+6. Save draft to keep it inactive, or Save & activate to enable detection.
+7. Active > Edit selected reopens saved boxes/settings. Save changes keeps the trigger active.
+8. Move to drafts pauses it. Drafts never detect; saved full frames support editing offline.
+Older crop-only triggers can edit settings/watch areas; use a new draft for a different graphic.
+No banners are pre-trained. This does not interpret changing kill-feed text or count eliminations.
+Back up the whole data folder: trainings.json, training_frames and templates all matter.
+Installed user data is under %LOCALAPPDATA%\RadDadClipBot\data.
 
-UPGRADE:
-Close the old bot. Replace application files in your existing bot folder.
-Keep data, models and .bot_runtime. Then run START.bat.
+TEST BEFORE STREAMING
+Allow both buffers to fill. Trigger CLIP and verify SAVED HORIZONTAL / SAVED VERTICAL.
+Play both files and check duration, layout and audio. Test the voice phrase Computer, clip that.
+Test POTG at the replay title and review its full ending. This is a fixed timer, not replay-end detection.
+Longer buffers add earlier footage; they do not increase the POTG delay.
+Test Teach saves a draft, then edit/activate it and check ordinary gameplay for false matches.
 
-POTG is five seconds longer than before: 25-second wait, 30-second total clip.
-It is a timer, not replay-end detection. Test the full replay and ending.
-A long replay plus five seconds of reaction may not fit a 30-second buffer.
+UPDATES
+Connection > Check for updates. Wait for Update ready, then close the bot to install and reopen.
+Automatic checks run on launch when enabled. Settings/hotkeys/trainings remain outside the program.
 
-Later launches: START.bat
-Setup check: CHECK_SETUP.bat
-Automatic screen banners: capture drafts, then Edit selected and Save & activate.
-Multikill/victory delay 0. Best Play/POTG start at delay 25.
-No pre-trained game banners or Fortnite multikill counter are included.
-
-KILL NOTIFICATION WATCH AREAS:
-Press Teach with the notification visible to save a draft; later choose Edit selected.
-Draw orange around its stable label or medal.
-Select Watch area (blue) and draw where it may appear, then name it and save.
-Identical graphics outside the blue area are ignored. Delay 0 is typical for kills.
-Reset watch area restores the original near-graphic search. Old triggers keep that behavior.
-Use Edit selected to change its area. Leave changing player names out.
-
-NEW DRAFT WORKFLOW (0.9):
-Teach / F13 quietly saves the full OBS frame to Drafts. No editor opens during play.
-Later: Screen triggers > Drafts > select capture > Edit selected.
-Orange = notification graphic; blue = watch area. Save draft or Save & activate.
-Active > Edit selected lets you change saved boxes/settings; Save changes keeps it active.
-Move to drafts pauses it. Full frames and edits survive restart; drafts never detect.
-Back up the whole data folder to keep trainings.json, training_frames and templates.
-Older crop-only triggers can edit settings/watch areas; recapture for a different graphic.
+SOURCE ZIP ONLY (optional developer alternative)
+Extract the entire ZIP into a writable folder. Run SETUP_AND_START.bat once.
+Setup selects/adds compatible standard 64-bit Python 3.12 alongside newer versions when possible.
+If needed, run py install 3.12, then rerun setup. Later: START.vbs (no console) or START.bat.
+CHECK_SETUP.bat checks the runtime/packages/model. These steps are not needed for the installer.
+For source upgrades, close the bot, replace application files and keep data, models and .bot_runtime.

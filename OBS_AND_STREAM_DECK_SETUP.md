@@ -1,12 +1,12 @@
-# Installed Windows edition (0.7)
+# OBS and Stream Deck setup — Rad Dad Clip Bot 0.9.0
 
-Run **RadDadClipBot-Setup-0.8.0.exe** once and use the desktop/Start menu shortcut. No Command Prompt or Python setup is needed. Enter/save the OBS password once; auto-connect and remembered passwords use the controls in the connection panel. Install updates after closing the app. Import your old `data/settings.json` using **Import old settings…** and reopen the app.
+This guide covers the installed Windows app, including saved training drafts and editing active triggers. The illustrated guide is **START_HERE.html**; the Dashboard's **Open setup guide** button opens the copy bundled with your installation.
 
-The OBS, Aitum and Stream Deck steps below still apply. The Python/BAT directions in section 3 are only for the source ZIP edition.
+## Install or update the Windows app
 
-# OBS and Stream Deck setup — Rad Dad Clip Bot 0.6
+Run **RadDadClipBot-Setup-0.9.0.exe**, then launch the desktop or Start menu shortcut. Python and Command Prompt setup are not needed for the installer edition.
 
-The illustrated version is START_HERE.html.
+Already installed? Open **Connection → Check for updates**. Wait for **Update ready**, then close the bot; the installer applies the update and reopens it. Automatic update checks run at launch when enabled. Settings, hotkeys and saved training data are kept separately from the program.
 
 ## 1. OBS horizontal clips
 
@@ -23,13 +23,18 @@ The illustrated version is START_HERE.html.
 3. In the bot, enable Also clip Aitum Vertical and enter the actual canvas dimensions, usually 1080 × 1920.
 4. Your existing vertical composition is captured as-is; check Aitum's audio/recording settings.
 
-## 3. Start the bot
+## 3. Connect and choose your preferences
 
-1. Extract the ZIP; run SETUP_AND_START.bat once. Later launches use START.bat.
-2. Keep newer Python installations. Setup selects standard 64-bit Python 3.12 and can add it through the existing Python install manager.
-3. If setup cannot find it, run **py install 3.12** in Command Prompt, then rerun setup. Python's official installer/manager links are in README.md.
-4. Use Host 127.0.0.1 for OBS on the same PC, enter the WebSocket password, and select the actual Focusrite/Solo mic input.
-5. Click Connect & start bot. Check VERTICAL READY and HOTKEY READY for each button.
+1. Open the **Connection** page. Use Server address **127.0.0.1** for OBS on this PC, Port **4455** unless changed, and enter the OBS WebSocket password.
+2. Leave **Remember password** and **Connect automatically** enabled if desired. The installed app encrypts remembered passwords for your Windows account.
+3. In Replay capture, enable **Also clip Aitum Vertical (Backtrack)** and enter your actual portrait width and height, usually 1080 × 1920. Set the POTG delay to 25 seconds for the first test.
+4. Under Voice command, choose the actual microphone input and enable the microphone. The default spoken command is **Computer, clip that**. The first-run speech model downloads in the background.
+5. Click **Save preferences**, then **Connect to OBS** in the top bar. Check Activity for VERTICAL READY and HOTKEY READY for each enabled shortcut. Voice readiness is reported separately.
+6. Save and reconnect after changing capture, watched-source or voice settings. Editing active training rules or applying hotkeys takes effect while connected.
+
+### Source ZIP only — optional developer setup
+
+If you deliberately chose the source ZIP, extract it into a writable folder and run SETUP_AND_START.bat once. Setup selects compatible standard 64-bit Python 3.12 and can add it alongside a newer Python through the Python install manager. If needed, run `py install 3.12` and rerun setup. Later, START.vbs opens without a console; START.bat and CHECK_SETUP.bat remain available for diagnostics. These steps are not needed for the Windows installer.
 
 ## 4. Make the Stream Deck buttons
 
@@ -59,8 +64,9 @@ Set the corresponding Stream Deck **System → Hotkey** to match the bot's field
 1. Wait the configured duration after starting each rolling buffer (30 seconds for the initial test).
 2. Press Ctrl + Alt + F10 on the physical keyboard. Verify SAVED HORIZONTAL and SAVED VERTICAL and play both files.
 3. Say **Computer, clip that** into the selected mic and verify a second pair of clips.
-4. Press the three Stream Deck buttons with the game in the foreground. Confirm that Victory and Clip are immediate, while POTG waits.
+4. Press the three clipping buttons on Stream Deck with the game in the foreground. Confirm that Victory and Clip are immediate, while POTG waits.
 5. Play a complete Best Play replay, press POTG at its title, then review the saved beginning, ending and reaction.
+6. Press Teach / F13 while a notification is visible. Confirm a new entry in **Screen triggers → Drafts** and that no editor opens or clip is saved. Edit the draft, save it, activate it, then reopen it to verify its boxes and settings.
 
 ## 6. Play of the Game timing
 
